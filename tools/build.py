@@ -36,6 +36,11 @@ live={'matches':{k:{'ts':m.get('ts',0),'c':m.get('c',''),'rows':[{'r':row(x.get(
  'modus':{k:pick(m,('id','ev','wk','gr','d','t','p1','p2','l1','l2','a1','a2','t1','t2','c1','c2')) for k,m in load(a.modus).items()},
  'modcls':{k:pick(m,('ev','wk','gr','ts','rows')) for k,m in load(a.modcls).items()}}
 assert live['matches'] and live['edits'],'dump vuoti: non pubblico'
+old=os.path.join(a.out,'live.json')
+if os.path.exists(old):
+    with open(old,encoding='utf-8') as f:o=json.load(f)
+    for k in('matches','edits','modus','modcls'):
+        assert len(live[k])>=.95*len(o.get(k,{})),f'{k}: {len(live[k])} documenti contro {len(o[k])} già online, dump incompleto: non pubblico'
 save('live.json',live)
 if a.chunks:
     c=load(a.chunks);save('archivio.json',[[x['i'],row(x['r'])] for k in sorted(c) for x in c[k].get('rows',[]) if x and isinstance(x.get('r'),list)])
