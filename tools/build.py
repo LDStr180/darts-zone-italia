@@ -1,11 +1,12 @@
 """Dai dump JSONL del database ai file pubblici in data/. Esporta solo i campi elencati: mai giocate, note o colonne extra del foglio.
-Uso: python3 -I tools/build.py --out data --matches F --edits F --modus F --modcls F --meta F [--chunks F F ...]
-Senza --chunks l'archivio storico esistente resta com'è."""
+Uso: python3 -I tools/build.py --out data --matches F --edits F --modus F --modcls F --meta F [--chunks F F ...] [--tours F]
+Senza --chunks l'archivio storico esistente resta com'è, senza --tours restano com'erano le classifiche dei tour."""
 import argparse,json,os
 ap=argparse.ArgumentParser()
 ap.add_argument('--out',required=True)
 for k in('matches','edits','modus','modcls','meta'):ap.add_argument('--'+k,nargs='+',required=True)
 ap.add_argument('--chunks',nargs='+')
+ap.add_argument('--tours',nargs='+')
 a=ap.parse_args()
 def load(fs):
     d={}
@@ -41,6 +42,19 @@ if os.path.exists(old):
     with open(old,encoding='utf-8') as f:o=json.load(f)
     for k in('matches','edits','modus','modcls'):
         assert len(live[k])>=.95*len(o.get(k,{})),f'{k}: {len(live[k])} documenti contro {len(o[k])} già online, dump incompleto: non pubblico'
-save('live.json',live)
+def online(n):
+    p=os.path.join(a.out,n)
+    if not os.path.exists(p):return None
+    with open(p,encoding='utf-8') as f:return json.load(f)
+arc=tours=None
 if a.chunks:
-    c=load(a.chunks);save('archivio.json',[[x['i'],row(x['r'])] for k in sorted(c) for x in c[k].get('rows',[]) if x and isinstance(x.get('r'),list)])
+    c=load(a.chunks);arc=[[x['i'],row(x['r'])] for k in sorted(c) for x in c[k].get('rows',[]) if x and isinstance(x.get('r'),list)]
+    assert arc and len(arc)>=.95*len(online('archivio.json') or []),f'archivio: solo {len(arc)} righe, dump incompleto (manca una pagina di chunks?): non pubblico'
+if a.tours:
+    tours={k:pick(t,('name','year','complete','src','ts','fields','rows')) for k,t in load(a.tours).items() if isinstance(t.get('rows'),list) and t['rows']}
+    for k,t in (online('tours.json') or {}).items():
+        assert len(tours.get(k,{}).get('rows',[]))>=.95*len(t['rows']),f'classifica {k} incompleta: non pubblico'
+# si scrive solo dopo tutti i controlli
+save('live.json',live)
+if arc:save('archivio.json',arc)
+if tours:save('tours.json',tours)

@@ -110,6 +110,9 @@ h3{font:600 13px var(--body);margin:0;color:var(--mut);text-transform:uppercase;
 .empty{text-align:center;padding:36px 16px;color:var(--mut)}
 .empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}
 /* tables */
+.evt{display:block;font-size:11px;color:var(--mut)}
+.circ tr.few td{color:var(--mut)}
+@media (max-width:480px){.circ th,.circ td{padding-left:5px;padding-right:5px}.circ th{font-size:10px;letter-spacing:0}.circ td:first-child,#ttab td:nth-child(2){white-space:normal}}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
@@ -245,8 +248,10 @@ html:has(.ov:not([hidden])){overflow:hidden}
     <!-- CLASSIFICHE MODUS -->
     <section class="wrap" id="v-cls" hidden>
       <div class="head">
-        <div><h1>Classifiche MODUS</h1><div class="sub" id="clssub"></div><div class="status" id="stM2"></div></div>
+        <div><h1 id="clsh">Classifiche MODUS</h1><div class="sub" id="clssub"></div><div class="status" id="stM2"></div></div>
       </div>
+      <div class="chips" id="ctour" role="group" aria-label="Circuito"></div>
+      <div id="tourbox" hidden></div>
       <div class="filters"><select class="sel" id="cev" aria-label="Evento"></select></div>
       <div class="chips" id="cwk" role="group" aria-label="Settimana"></div>
       <div class="chips" id="cgr" role="group" aria-label="Gruppo"></div>
@@ -343,7 +348,7 @@ const ls={get(k,d){try{const v=localStorage.getItem('sd.'+k);return v==null?d:v}
 let chunks={},added={},edits={},stato=null,progC={};
 let ROWS=[],BYK=new Map(),P={},MATCHES=[],UP=[];
 let S={minQ:num(ls.get('minQ','1.25'))||1.25,per:ls.get('per','12m'),minM:+ls.get('minM','1')||1};
-let view='pal',dayF=null,curPlayer=null,stoN=100,sk='m',sd=-1;
+let view='pal',dayF=null,curPlayer=null,curCirc=null,stoN=100,sk='m',sd=-1;
 $('#sminq').value=S.minQ;$('#sper').value=S.per;$('#sminm').value=S.minM;
 
 /* ---------- dati ---------- */
@@ -359,10 +364,46 @@ function build(){
   for(const x of ROWS)x.o=byN.get(x.n%2===0?x.n+1:x.n-1)||null;
   BYK=new Map(ROWS.map(x=>[x.key,x]));
   MATCHES=ROWS.filter(x=>x.n%2===0&&x.o&&x.p&&x.o.p);
-  VB=null;stats();computeUP();
+  circuits();VB=null;stats();computeUP();
   $('#dbinfo').textContent=`${MATCHES.length.toLocaleString('it-IT')} match · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
   render();
 }
+/* ---------- circuiti: torneo e categoria ricavati da sigla, competizione salvata o data ---------- */
+const CIRC=['Players Championship','European Tour','Eventi TV','MODUS','Altro','Non classificato'];
+const CAL=[[251128,251207,'Mondiale WDF','Altro'],[251211,260103,'Mondiale PDC'],[260115,260116,'Bahrain Masters'],[260119,260120,'Saudi Arabia Masters'],[260128,260201,'World Masters'],[260306,260308,'UK Open'],
+[260605,260606,'Nordic Masters'],[260611,260614,'World Cup'],[260625,260627,'US Masters'],[260718,260726,'World Matchplay'],[260814,260815,'New Zealand Masters'],[260821,260822,'Australian Masters'],
+[260917,260920,'World Series Finals'],[260928,261004,'World Grand Prix'],[261022,261025,'European Championship'],[261101,261108,'ADC Global Championship','Altro'],[261114,261122,'Grand Slam'],[261127,261129,'Players Championship Finals'],[261211,270103,'Mondiale PDC'],
+...[[220,222],[313,315],[320,322],[404,406],[417,419],[508,510],[522,524],[529,531],[619,621],[710,712],[828,830],[904,906],[911,913],[1009,1011],[1016,1018]].map((e,i)=>[260000+e[0],260000+e[1],'European Tour '+(i+1),'European Tour'])];
+const circOf=c=>/modus/i.test(c)?'MODUS':/^players championship(?! finals)/i.test(c)?'Players Championship':/european tour/i.test(c)?'European Tour':/mondiale pdc|premier league|world series|grand slam|championship finals|matchplay|grand prix|uk open|masters|european championship|world cup/i.test(c)?'Eventi TV':'Altro';
+const WOMEN=/^(greaves beau|hayter gemma|pruim vicky|ashton lisa|o'sullivan rhian|sherrock fallon|viinikainen kirsi|hedman deta|hutchinson kirsty|salter lauryn|cairns eleanor|clarke steph|gilbert natalie|gulliver trina|holden kim|rose rebecca|walton sara|watson eve|pearson louise|locke jo)$/;
+const AUS=/^(pusey tim|cuming mal|smith raymond|klinge brody|whitlock simon|comito joe|tata jonny|robb ben)$/;
+function circuits(){
+  const day={};const put=(m,t,k)=>{for(const r of [m,m.o]){r.ev=t;r.cc=k}};
+  for(const m of MATCHES){const pcn=m.t.match(/^pc\s*(\d+)$/i);
+    if(pcn)put(m,'Players Championship '+pcn[1],CIRC[0]);else if(m.c)put(m,m.c,circOf(m.c));
+    else if(m.dt)(day[dkey(m.dt)]=day[dkey(m.dt)]||[]).push(m);else put(m,'',CIRC[5])}
+  for(const L of Object.values(day)){
+    const d=L[0].dt,n=(d.getFullYear()%100)*1e4+(d.getMonth()+1)*100+d.getDate();
+    /* i gironi MODUS sono gruppi di giocatori che si affrontano più volte nello stesso giorno */
+    const up={};const f=p=>{while(up[p]&&up[p]!==p)p=up[p];return p};
+    for(const m of L){const a=f(m.p),b=f(m.o.p);up[a]=b;if(!up[b])up[b]=b}
+    const G={};for(const m of L){const g=G[f(m.p)]=G[f(m.p)]||{n:0,s:new Set()};g.n++;g.s.add(m.p).add(m.o.p)}
+    const ev=CAL.find(e=>n>=e[0]&&n<=e[1]),pl=n>=260205&&n<=260528&&d.getDay()===4;
+    for(const m of L){const g=G[f(m.p)],t=tmin(m.t),mx=Math.max(m.E||0,m.o.E||0),w=WOMEN.test(m.p)&&WOMEN.test(m.o.p);
+      if(n>=261121&&n<=261122&&w&&t>=780&&t<=990)put(m,'',CIRC[5]);
+      else if((g.n>=6&&g.n/g.s.size>=1.3&&mx<=4)||(d.getDay()===4&&t>=1385&&mx<=4))put(m,'MODUS Super Series','MODUS');
+      else if(n>=260926&&n<=261031&&AUS.test(m.p)&&AUS.test(m.o.p))put(m,'',CIRC[5]);
+      else if(n===260726&&w)put(m,"Women's World Matchplay",'Eventi TV');
+      else if(n===261129&&t===1320)put(m,'Mondiale Youth','Eventi TV');
+      else if(ev)put(m,ev[2],ev[3]||'Eventi TV');
+      else if(pl)put(m,'Premier League','Eventi TV');
+      else put(m,'',CIRC[5])}
+  }
+}
+function circStats(L){const T={};for(const r of L){const a=T[r.cc]||(T[r.cc]={k:r.cc,m:0,w:0,sF:0,cF:0,sG:0,sH:0,sJ:0,legs:0});
+    a.m++;if(r.E>r.o.E)a.w++;if(r.F!=null){a.sF+=r.F;a.cF++}a.sG+=r.G||0;a.sH+=r.H||0;
+    if(r.J!=null){a.sJ+=r.J;a.legs+=Math.max((r.E||0)+(r.o.E||0),(r.G||0)+(r.o.G||0))}}
+  return CIRC.map(k=>T[k]).filter(Boolean).map(a=>({...a,avg:a.cF?a.sF/a.cF:null,co:a.sH?a.sG/a.sH:null,wr:a.w/a.m,t:a.legs?a.sJ/a.legs:null}))}
 function cutoff(){const t=today();if(S.per==='12m'){const d=new Date(t);d.setFullYear(d.getFullYear()-1);return d}if(S.per==='anno')return new Date(t.getFullYear(),0,1);return null}
 function stats(){
   const cut=cutoff();P={};
@@ -471,7 +512,32 @@ const coP=s=>{const m=String(s||'').match(/(\d+)\s*\/\s*(\d+)/);return m?[+m[1],
 function tableOf(L){const T={};const A=(p)=>T[p]||(T[p]={p,P:0,W:0,L:0,lf:0,la:0,sA:0,cA:0,t180:0,cg:0,ch:0});
   for(const m of L)for(const [p,o,lf,la,a,t,c] of [[m.p1,m.p2,+m.l1,+m.l2,num(m.a1),num(m.t1),m.c1],[m.p2,m.p1,+m.l2,+m.l1,num(m.a2),num(m.t2),m.c2]]){const r=A(p);r.P++;if(lf>la)r.W++;else r.L++;r.lf+=lf||0;r.la+=la||0;if(a!=null){r.sA+=a;r.cA++}r.t180+=t||0;const [g,h]=coP(c);r.cg+=g;r.ch+=h}
   return Object.values(T).map(r=>({...r,d:r.lf-r.la,avg:r.cA?r.sA/r.cA:null,pts:r.W*2,co:r.ch?r.cg/r.ch:null}))}
+/* classifiche annuali dei tour, da DartConnect: data/tours.json */
+let TOURS={},TIX={},cTour=null,tQ='',tMin=10,tSort='avg',tN=50;
+const foldN=s=>String(s||'').toLowerCase().replace(/ø/g,'o').replace(/ł/g,'l').replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,' ').replace(/[-,]/g,' ').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+const TALIAS={'nicholls dan':'nicholls daniel','heywood joe':'heywood joseph','cromwell tom':'cromwell thomas'};
+const tKey=p=>{const f=foldN(p);return TALIAS[f]||f};
+function loadTours(){TIX={};for(const [id,t] of Object.entries(TOURS)){const m=TIX[id]=new Map();t.R=(t.rows||[]).map((r,i)=>{const o={n:r.n,k:foldN(r.n),pos:i+1};(t.fields||[]).forEach((f,j)=>o[f]=r.s[j]);return o});
+    for(const o of t.R)m.set(o.k,m.has(o.k)?null:o)}}
+const tourIds=()=>Object.keys(TOURS).sort((a,b)=>(TOURS[b].year-TOURS[a].year)||(TOURS[a].name>TOURS[b].name?1:-1));
+function tourCard(p){const L=tourIds().map(id=>[TOURS[id],TIX[id]?.get(tKey(p))]).filter(x=>x[1]);if(!L.length)return'';
+  return `<div><h2 style="margin-bottom:8px">Tour secondari</h2><div class="tw"><table class="circ"><thead><tr><th>Tour</th><th class="n">Match</th><th class="n">Leg V.</th><th class="n">Media</th><th class="n">Prime 9</th><th class="n">Avv.</th></tr></thead><tbody>${L.map(([t,r])=>`<tr${r.m<10?' class="few"':''}><td>${esc(t.name)} ${esc(t.year)}<span class="evt">${r.pos}° per media su ${t.R.length}</span></td><td class="n">${r.m??'–'}${r.m<10?'*':''}</td><td class="n">${r.lw==null?'–':Math.round(r.lw)+'%'}</td><td class="n"><b>${f2(r.avg)}</b></td><td class="n">${f2(r.f9)}</td><td class="n">${f2(r.opp)}</td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:6px 0 0">${L.some(x=>x[1].m<10)?'* Meno di 10 match: dato poco indicativo. ':''}Avv. = media degli avversari. Dati DartConnect, abbinati per nome: non entrano nella media generale né nella regola value.</p></div>`}
+function renderTour(){const t=TOURS[cTour];const q=foldN(tQ);const key={avg:1,f9:1,p180:1,lw:1,m:1,opp:1}[tSort]?tSort:'avg';
+  const by=new Map();for(const m of MATCHES)for(const r of [m,m.o])if(P[r.p])by.set(tKey(r.p),r.p);
+  const A=t.R.filter(r=>q?q.split(' ').every(w=>r.k.includes(w)):(r.m||0)>=tMin).sort((a,b)=>(b[key]??-1)-(a[key]??-1)||a.pos-b.pos);
+  const th=(k,l,c='')=>`<th class="n${c}" data-ts="${k}" style="cursor:pointer" aria-sort="${k===key?'descending':'none'}">${l}${k===key?' ↓':''}</th>`;
+  $('#clssub').textContent=`Stagione ${t.year}${t.complete?' conclusa':''} · ${t.R.length} giocatori · fonte: DartConnect`;
+  $('#ttab').innerHTML=`<div class="tw"><table class="circ"><thead><tr><th class="n">#</th><th>Giocatore</th>${th('avg','Media')}${th('m','Match')}${th('lw','Leg V.')}${th('opp','Avv.')}${th('f9','Prime 9',' hide-m')}${th('p180','180 %',' hide-m')}</tr></thead><tbody>${A.slice(0,tN).map((r,i)=>{const p=by.get(r.k);return `<tr${p?` class="click" data-pl="${esc(p)}"`:''}${r.m<10?' style="color:var(--mut)"':''}><td class="n">${i+1}</td><td>${p?'<b>':''}${esc(r.n.replace(',',''))}${p?'</b>':''}</td><td class="n"><b>${f2(r.avg)}</b></td><td class="n">${r.m??'–'}</td><td class="n">${r.lw==null?'–':Math.round(r.lw)+'%'}</td><td class="n">${f2(r.opp)}</td><td class="n hide-m">${f2(r.f9)}</td><td class="n hide-m">${r.p180==null?'–':r.p180.toFixed(1)+'%'}</td></tr>`}).join('')||'<tr><td colspan="8" class="sub">Nessun giocatore trovato.</td></tr>'}</tbody></table></div>${A.length>tN?`<button class="btn" id="tmore" style="margin-top:10px">Mostra altri (${A.length-tN})</button>`:''}<p class="sub">In grassetto chi è nell'archivio: toccalo per aprire la scheda. Avv. = media degli avversari. 180 % = quota di visite chiuse con 180. Tocca un'intestazione per ordinare.</p>`;
+  $$('#ttab [data-ts]').forEach(b=>b.onclick=()=>{tSort=b.dataset.ts;tN=50;renderTour()});$$('#ttab [data-pl]').forEach(b=>b.onclick=()=>showPlayer(b.dataset.pl));
+  const mo=$('#tmore');if(mo)mo.onclick=()=>{tN+=100;renderTour()}}
 function renderCls(){
+  const ids=tourIds();if(cTour&&!TOURS[cTour])cTour=null;
+  $('#ctour').hidden=!ids.length;$('#ctour').innerHTML=[null,...ids].map(k=>`<button class="chip" data-tour="${esc(k||'')}" aria-pressed="${k===cTour}">${k?esc(TOURS[k].name):'MODUS'}</button>`).join('');
+  $('#clsh').textContent=cTour?TOURS[cTour].name:'Classifiche MODUS';
+  for(const k of ['#cwk','#cgr','#ctab','#cres','#stM2'])$(k).hidden=!!cTour;$('#tourbox').hidden=!cTour;
+  if(cTour){$('#cev').hidden=true;if(!$('#tq')){$('#tourbox').innerHTML='<div class="filters" style="margin-bottom:12px"><input class="inp" id="tq" type="search" placeholder="Cerca un giocatore" aria-label="Cerca un giocatore" style="flex:1;min-width:150px"><label class="sub">Match minimi <input class="inp" id="tmin" type="number" min="1" value="10" style="width:72px"></label></div><div id="ttab"></div>';
+      $('#tq').oninput=()=>{tQ=$('#tq').value;tN=50;renderTour()};$('#tmin').oninput=()=>{tMin=+$('#tmin').value||1;tN=50;renderTour()}}
+    renderTour();return}
   const L=Object.values(MOD).filter(m=>m&&m.ev&&m.p1&&m.p2&&((+m.l1||0)+(+m.l2||0))>0);
   $('#clssub').textContent=L.length?`${L.length} match MODUS conclusi in archivio`:'';
   if(!L.length){$('#cev').hidden=true;$('#cwk').innerHTML=$('#cgr').innerHTML=$('#cres').innerHTML='';$('#ctab').innerHTML=`<div class="card empty"><b>Classifiche non ancora scaricate</b>I dati compaiono qui al prossimo aggiornamento.</div>`;return}
@@ -501,6 +567,7 @@ function renderCls(){
     $('#cres').innerHTML=`<h2 style="margin-bottom:8px">Risultati ${esc(grLab(cGr))} · ${G.length} match</h2><div class="tw"><table><thead><tr><th class="hide-m">Ora</th><th>Match</th><th class="n">Risultato</th><th class="n">Media</th><th class="n hide-m">180</th><th class="n hide-m">Checkout</th></tr></thead><tbody>${G.slice().reverse().map(m=>{const w1=+m.l1>+m.l2;return `<tr><td class="hide-m">${esc(m.d||'')} ${esc(m.t||'')}</td><td><span class="${w1?'':'sub'}">${esc(title(m.p1))}</span> – <span class="${w1?'sub':''}">${esc(title(m.p2))}</span></td><td class="n"><b>${+m.l1} – ${+m.l2}</b></td><td class="n">${f2(num(m.a1))} – ${f2(num(m.a2))}</td><td class="n hide-m">${m.t1??'–'} – ${m.t2??'–'}</td><td class="n hide-m">${esc(m.c1||'–')} · ${esc(m.c2||'–')}</td></tr>`}).join('')}</tbody></table></div>`}
   $$('#v-cls [data-pl]').forEach(b=>b.onclick=()=>showPlayer(b.dataset.pl));
 }
+$('#ctour').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;cTour=b.dataset.tour||null;tN=50;renderCls()});
 $('#cev').addEventListener('change',()=>{cEv=$('#cev').value;cWk=null;cGr=null;renderCls()});
 $('#cwk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;cWk=b.dataset.w;cGr=null;renderCls()});
 $('#cgr').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;cGr=b.dataset.g;renderCls()});
@@ -512,13 +579,14 @@ function renderPlayers(){const q=nm($('#pq').value),mm=q?1:(+$('#minm').value||1
   const A=Object.values(P).filter(p=>p.m>=mm&&(!q||p.name.includes(q)||q.split(' ').every(w=>p.name.includes(w)))).sort((x,y)=>{const a=x[sk],b=y[sk];if(a==null)return 1;if(b==null)return -1;return(a>b?1:a<b?-1:0)*sd}).slice(0,300);
   $('#pt tbody').innerHTML=A.map(p=>`<tr class="click" data-pl="${esc(p.name)}"><td><b>${esc(title(p.name))}</b></td><td class="n">${p.m}</td><td class="n">${pc(p.wr)}</td><td class="n">${f2(p.avg)}</td><td class="n">${pc(p.co)}</td><td class="n hide-m">${f2(p.t180)}</td><td class="n hide-m">${p.t180l==null?'–':p.t180l.toFixed(3)}</td><td class="n hide-m">${f2(p.f5)}</td></tr>`).join('')||`<tr><td colspan="8" class="sub">Nessun giocatore trovato${q?' per “'+esc($('#pq').value)+'”':''}.</td></tr>`}
 $('#pt tbody').addEventListener('click',e=>{const r=e.target.closest('[data-pl]');if(r)showPlayer(r.dataset.pl)});
-function showPlayer(p){curPlayer=p;go('gio')}
+function showPlayer(p){curPlayer=p;curCirc=null;go('gio')}
 function renderPlayer(p){
   $('#gio-list').hidden=true;const el=$('#gio-det');el.hidden=false;
   const a=P[p];const all=MATCHES.filter(m=>m.p===p||m.o.p===p).map(m=>m.p===p?m:m.o);
   const up=all.filter(r=>r.E==null&&r.o.E==null&&r.dt&&r.dt>=today()).sort((x,y)=>x.dt-y.dt);
   const pl=all.filter(r=>r.E!=null&&r.o.E!=null).sort((x,y)=>(y.dt||0)-(x.dt||0)||tmin(y.t)-tmin(x.t));
   const cut=cutoff(),inP=pl.filter(r=>!cut||(r.dt&&r.dt>=cut));
+  const CS=circStats(inP);if(curCirc&&!pl.some(r=>r.cc===curCirc))curCirc=null;const plF=curCirc?pl.filter(r=>r.cc===curCirc):pl;
   const pts=inP.filter(r=>r.F!=null).slice(0,40).reverse();
   let spark='';if(pts.length>1){const vs=pts.map(r=>r.F),mn=Math.min(...vs)-2,mx=Math.max(...vs)+2,W=600,H=90,X=i=>8+i*(W-16)/(pts.length-1),Y=v=>H-8-(v-mn)/(mx-mn)*(H-16);
     const line=pts.map((r,i)=>`${X(i).toFixed(1)},${Y(r.F).toFixed(1)}`).join(' ');const av=a?.avg;
@@ -527,8 +595,11 @@ function renderPlayer(p){
    <div class="head"><div><h1>${esc(title(p))}</h1><div class="sub">${esc($('#persub').textContent.split(' · ')[0])} · ${pl.length} match totali nel database</div></div></div>
    <div class="tiles">${[['Match',a?.m??0],['Vinti – persi',a?`${a.w} – ${a.l}`:'–'],['Vinti %',pc(a?.wr)],['Media',f2(a?.avg)],['Checkout %',pc(a?.co)],['Checkout',a?`${a.sG}/${a.sH}`:'–'],['180 / match',f2(a?.t180)],['180 / leg',a?.t180l==null?'–':a.t180l.toFixed(3)],['Forma (ult. 5)',f2(a?.f5)]].map(([l,v])=>`<div class="tile"><span>${l}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>
    ${spark?`<div class="card"><h3>Media match per match (ultimi ${pts.length}) · tratteggio = media del periodo</h3>${spark}</div>`:''}
+   ${CS.length?`<div><h2 style="margin-bottom:8px">Stats per circuito</h2><div class="tw"><table class="circ"><thead><tr><th>Circuito</th><th class="n">Match</th><th class="n">Vinti</th><th class="n">Media</th><th class="n">Check.</th><th class="n">180/leg</th></tr></thead><tbody>${CS.map(c=>`<tr${c.m<10?' class="few"':''}><td>${esc(c.k)}</td><td class="n">${c.m}${c.m<10?'*':''}</td><td class="n">${c.wr==null?'–':Math.round(c.wr*100)+'%'}</td><td class="n"><b>${f2(c.avg)}</b></td><td class="n">${pc(c.co)}</td><td class="n">${c.t==null?'–':c.t.toFixed(2)}</td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:6px 0 0">${CS.some(c=>c.m<10)?'* Meno di 10 match: dato poco indicativo. ':''}Torneo ricavato da data e giocatori. Formati e avversari cambiano da un circuito all'altro.</p></div>`:''}
+   ${tourCard(p)}
    ${up.length?`<div><h2 style="margin-bottom:8px">Prossimi match</h2><div class="grid">${up.map(r=>card(r.n%2?r.o:r)).join('')}</div></div>`:''}
-   <div><h2 style="margin-bottom:8px">Match giocati</h2><div class="tw"><table><thead><tr><th>Data</th><th>Avversario</th><th class="n">Risultato</th><th class="n">Media</th><th class="n">Checkout</th><th class="n">180</th><th class="n hide-m">Quota</th></tr></thead><tbody>${pl.slice(0,200).map(r=>{const w=r.E>r.o.E;return `<tr class="click" data-k="${esc(r.key)}"${cut&&r.dt&&r.dt<cut?' style="opacity:.55"':''}><td>${r.dt?esc(SHORTF.format(r.dt)):esc(r.ds)}</td><td>${esc(title(r.o.p))}</td><td class="n ${w?'w':'l'}">${r.E} – ${r.o.E}</td><td class="n">${f2(r.F)}</td><td class="n">${r.G??'–'}/${r.H??'–'}</td><td class="n">${r.J??'–'}</td><td class="n hide-m">${r.q!=null?r.q.toFixed(2):'–'}</td></tr>`}).join('')||'<tr><td colspan="7" class="sub">Nessun match giocato nel database.</td></tr>'}</tbody></table></div>${pl.length>200?'<p class="sub">Mostrati gli ultimi 200.</p>':''}</div>`;
+   <div><h2 style="margin-bottom:8px">Match giocati</h2>${new Set(pl.map(r=>r.cc)).size>1?`<div class="chips" style="margin-bottom:8px">${[null,...CIRC.filter(k=>pl.some(r=>r.cc===k))].map(k=>`<button class="chip" data-circ="${esc(k||'')}" aria-pressed="${k===curCirc}">${esc(k||'Tutti')}<span class="c">${k?pl.filter(r=>r.cc===k).length:pl.length}</span></button>`).join('')}</div>`:''}<div class="tw"><table><thead><tr><th>Data</th><th>Avversario</th><th class="n">Risultato</th><th class="n">Media</th><th class="n">Checkout</th><th class="n">180</th><th class="n hide-m">Quota</th></tr></thead><tbody>${plF.slice(0,200).map(r=>{const w=r.E>r.o.E;return `<tr class="click" data-k="${esc(r.key)}"${cut&&r.dt&&r.dt<cut?' style="opacity:.55"':''}><td>${r.dt?esc(SHORTF.format(r.dt)):esc(r.ds)}</td><td>${esc(title(r.o.p))}${r.ev?`<span class="evt">${esc(r.ev)}</span>`:''}</td><td class="n ${w?'w':'l'}">${r.E} – ${r.o.E}</td><td class="n">${f2(r.F)}</td><td class="n">${r.G??'–'}/${r.H??'–'}</td><td class="n">${r.J??'–'}</td><td class="n hide-m">${r.q!=null?r.q.toFixed(2):'–'}</td></tr>`}).join('')||'<tr><td colspan="7" class="sub">Nessun match giocato nel database.</td></tr>'}</tbody></table></div>${plF.length>200?'<p class="sub">Mostrati gli ultimi 200.</p>':''}</div>`;
+  el.querySelectorAll('[data-circ]').forEach(b=>b.onclick=()=>{curCirc=b.dataset.circ||null;const x=b.parentNode.scrollLeft;renderPlayer(p);const c=el.querySelector('[data-circ]');if(c)c.parentNode.scrollLeft=x});
   $('#bk').onclick=()=>{curPlayer=null;el.hidden=true;$('#gio-list').hidden=false;renderPlayers()};
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openMatch(b.dataset.k));
 }
@@ -687,8 +758,9 @@ let sig='',busy=false;
 function apply(L){added=L.matches||{};edits=L.edits||{};progC=L.comp||{};MOD=L.modus||{};SITE=L.modcls||{};stato=L.stato||{};statusLine();build()}
 async function load(){if(busy)return;busy=true;
   try{const live=await get('live.json'),k=JSON.stringify(live.stato);
-    if(!chunks.a)chunks={a:(await get('archivio.json')).map(([i,r])=>({i,r}))};
-    if(k!==sig||!MATCHES.length){sig=k;apply(live)}}
+    if(k!==sig||!MATCHES.length){chunks={a:(await get('archivio.json')).map(([i,r])=>({i,r}))};
+      try{TOURS={};for(const [id,v] of Object.entries(await get('tours.json')))if(v&&Array.isArray(v.rows))TOURS[id]={...v};loadTours()}catch{}
+      sig=k;apply(live)}}
   catch(e){if(!MATCHES.length)$('#st1').innerHTML='<span class="dot err"></span><span>Dati non raggiungibili. Controlla la connessione: riprovo da solo.</span>'}
   busy=false}
 load();setInterval(load,5*60e3);
