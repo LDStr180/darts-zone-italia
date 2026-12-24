@@ -306,7 +306,7 @@ html:has(.ov:not([hidden])){overflow:hidden}
         <div class="frm" style="max-width:520px">
           <label>Quota minima<input id="sminq" inputmode="decimal" value="1.25"></label>
           <label>Match minimi per giocatore<input id="sminm" inputmode="numeric" value="1"></label>
-          <label>Periodo statistiche<select id="sper"><option value="12m">Ultimi 12 mesi</option><option value="anno">Anno solare</option><option value="all">Tutto lo storico</option></select></label>
+          <label>Periodo statistiche<select id="sper"><option value="12m">Ultimi 12 mesi</option><option value="6m">Ultimi 6 mesi</option><option value="3m">Ultimi 3 mesi</option><option value="1m">Ultimo mese</option><option value="anno">Anno solare</option><option value="all">Tutto lo storico</option></select></label>
         </div>
       </div>
       </section>
@@ -347,6 +347,9 @@ const ls={get(k,d){try{const v=localStorage.getItem('sd.'+k);return v==null?d:v}
 
 let chunks={},added={},edits={},stato=null,progC={};
 let ROWS=[],BYK=new Map(),P={},MATCHES=[],UP=[];
+/* periodi mobili in mesi; se il giorno non esiste nel mese di arrivo si usa l'ultimo del mese */
+const PMESI={'12m':12,'6m':6,'3m':3,'1m':1},PERL={'12m':'ultimi 12 mesi','6m':'ultimi 6 mesi','3m':'ultimi 3 mesi','1m':'ultimo mese','anno':'anno solare','all':'tutto lo storico'};
+function mesiFa(t,n){const d=new Date(t),g=d.getDate();d.setDate(1);d.setMonth(d.getMonth()-n);d.setDate(Math.min(g,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d}
 let S={minQ:num(ls.get('minQ','1.25'))||1.25,per:ls.get('per','12m'),minM:+ls.get('minM','1')||1};
 let view='pal',dayF=null,curPlayer=null,curCirc=null,stoN=100,sk='m',sd=-1;
 $('#sminq').value=S.minQ;$('#sper').value=S.per;$('#sminm').value=S.minM;
@@ -404,7 +407,7 @@ function circStats(L){const T={};for(const r of L){const a=T[r.cc]||(T[r.cc]={k:
     a.m++;if(r.E>r.o.E)a.w++;if(r.F!=null){a.sF+=r.F;a.cF++}a.sG+=r.G||0;a.sH+=r.H||0;
     if(r.J!=null){a.sJ+=r.J;a.legs+=Math.max((r.E||0)+(r.o.E||0),(r.G||0)+(r.o.G||0))}}
   return CIRC.map(k=>T[k]).filter(Boolean).map(a=>({...a,avg:a.cF?a.sF/a.cF:null,co:a.sH?a.sG/a.sH:null,wr:a.w/a.m,t:a.legs?a.sJ/a.legs:null}))}
-function cutoff(){const t=today();if(S.per==='12m'){const d=new Date(t);d.setFullYear(d.getFullYear()-1);return d}if(S.per==='anno')return new Date(t.getFullYear(),0,1);return null}
+function cutoff(){const t=today();if(PMESI[S.per])return mesiFa(t,PMESI[S.per]);if(S.per==='anno')return new Date(t.getFullYear(),0,1);return null}
 function stats(){
   const cut=cutoff();P={};
   const played=ROWS.filter(x=>x.p&&x.E!=null&&x.o&&x.o.E!=null&&(!cut||(x.dt&&x.dt>=cut)));
@@ -415,7 +418,7 @@ function stats(){
     if(x.J!=null){a.sJ+=x.J;a.cJ++;a.legs+=Math.max((x.E||0)+(x.o.E||0),(x.G||0)+(x.o.G||0))}a.list.push(x)}
   for(const a of Object.values(P)){a.avg=a.cF?a.sF/a.cF:null;a.co=a.sH?a.sG/a.sH:null;a.wr=a.m?a.w/a.m:null;a.t180=a.cJ?a.sJ/a.cJ:null;a.t180l=a.legs?a.sJ/a.legs:null;
     const l5=a.list.filter(x=>x.F!=null).slice(-5);a.f5=l5.length?l5.reduce((s,x)=>s+x.F,0)/l5.length:null}
-  $('#persub').textContent=`Statistiche: ${({'12m':'ultimi 12 mesi','anno':'anno '+today().getFullYear(),'all':'tutto lo storico'})[S.per]} · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
+  $('#persub').textContent=`Statistiche: ${S.per==='anno'?'anno '+today().getFullYear():PERL[S.per]} · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
   $('#valinfo').textContent=`Value: quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, guadagno atteso positivo${S.minM>1?` · almeno ${S.minM} match`:''}`;
 }
 /* probabilità: quota senza margine del book, corretta con le statistiche. Pesi stimati sull'archivio al 21/12/2026 */
@@ -626,7 +629,7 @@ function backtest(){
     const d=rows[i].dt.getTime();let j=i;while(j<rows.length&&rows[j].dt.getTime()===d)j++;
     const D=rows[i].dt;
     if(S.per==='anno'&&curY!==D.getFullYear()){for(const k in acc)delete acc[k];curY=D.getFullYear();ev=i}
-    if(S.per==='12m'){const lim=new Date(D);lim.setFullYear(lim.getFullYear()-1);while(ev<i&&rows[ev].dt<lim){add(rows[ev],-1);ev++}}
+    if(PMESI[S.per]){const lim=mesiFa(D,PMESI[S.per]);while(ev<i&&rows[ev].dt<lim){add(rows[ev],-1);ev++}}
     for(let k=i;k<j;k++){const x=rows[k];if(x.q==null)continue;const a=st(acc[x.p]),b=st(acc[x.o.p]),f=feats(a,b,x.q,x.o.q);if(f&&x.n%2===0&&x.E!==x.o.E)tr.push({m:mk(x.dt),f,y:x.E>x.o.E?1:0});if(x.q<S.minQ-1e-9)continue;
       if(a&&b&&a.m>=S.minM&&b.m>=S.minM&&a.avg>b.avg&&a.co>b.co&&a.wr>b.wr){const won=x.E>x.o.E;bets.push({x,q:x.q,won,pr:won?x.q-1:-1,f,m:mk(x.dt)})}}
     for(let k=i;k<j;k++)add(rows[k],1);
@@ -649,7 +652,7 @@ const cls=v=>v==null?'':v>0?'w':v<0?'l':'';
 $('#vq').addEventListener('input',()=>{vbN=100;renderVB()});$('#vbmore').onclick=()=>{vbN+=200;renderVB()};
 function renderVB(){
   if(!VB)VB=backtest();const same=VB.filter(b=>b.ok),B=same.filter(b=>b.nw),t=agg(B);
-  const per=({'12m':'ultimi 12 mesi','anno':'anno solare','all':'tutto lo storico precedente'})[S.per];
+  const per=S.per==='all'?'tutto lo storico precedente':PERL[S.per];
   $('#vbsub').textContent=`Ogni match giocato con quota è valutato con le statistiche disponibili prima di quel giorno (${per}). Regola: quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, guadagno atteso positivo${S.minM>1?`, almeno ${S.minM} match`:''}. Puntata fissa di 1 unità.`;
   $('#vbcmp').innerHTML=[['Nuova regola',B],['Vecchia regola',same]].map(([l,L])=>{const g=agg(L);return `<tr><td><b>${l}</b></td><td class="n">${g.n.toLocaleString('it-IT')}</td><td class="n ${cls(g.pr)}">${sgn(g.pr)}</td><td class="n ${cls(g.roi)}">${roiS(g.roi)}<div class="sub" style="font-size:11px;font-weight:500">${g.err==null?'':'± '+(g.err*100).toFixed(1)}</div></td></tr>`}).join('');
   const er=t.err;$('#vbnote').textContent=(same.length?`Stessi mesi per entrambe, dal ${SHORTF.format(same[0].x.dt)}. `:'')+(er==null?'':Math.abs(t.roi)<=er?'Il ROI della nuova regola è dentro il margine d\'errore: non è un guadagno dimostrato.':t.roi>0?'Il ROI della nuova regola supera il margine d\'errore, ma i risultati passati non garantiscono quelli futuri.':'La nuova regola è in perdita oltre il margine d\'errore.');
@@ -715,7 +718,7 @@ function renderSim(){
   el.innerHTML=`${head}
    <div class="vs">${box(x,ja,pa)}${box(o,jb,pa==null?null:1-pa)}</div>
    <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n">${esc(title(x.p))}</th><th class="n">${esc(title(o.p))}</th></tr></thead><tbody>${cmp}</tbody></table></div>
-   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA} (ultimo: ${h2h[0].dt?esc(SHORTF.format(h2h[0].dt)):esc(h2h[0].ds)}, ${h2h[0].p===x.p?h2h[0].E+' – '+h2h[0].o.E:h2h[0].o.E+' – '+h2h[0].E})`:'nessuno'}${marg!=null?` · margine bookmaker ${(marg*100).toFixed(1)}%`:''}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Stesse regole del palinsesto: value = quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, e guadagno atteso positivo (${({'12m':'ultimi 12 mesi','anno':'anno solare','all':'tutto lo storico'})[S.per]}). La probabilità stimata parte dalle due quote senza il margine del book e la corregge con le statistiche.</div>
+   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA} (ultimo: ${h2h[0].dt?esc(SHORTF.format(h2h[0].dt)):esc(h2h[0].ds)}, ${h2h[0].p===x.p?h2h[0].E+' – '+h2h[0].o.E:h2h[0].o.E+' – '+h2h[0].E})`:'nessuno'}${marg!=null?` · margine bookmaker ${(marg*100).toFixed(1)}%`:''}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Stesse regole del palinsesto: value = quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, e guadagno atteso positivo (${PERL[S.per]}). La probabilità stimata parte dalle due quote senza il margine del book e la corregge con le statistiche.</div>
    <div class="row"><button class="btn ghost" data-pl="${esc(x.p)}">Scheda ${esc(title(x.p))}</button><button class="btn ghost" data-pl="${esc(o.p)}">Scheda ${esc(title(o.p))}</button></div>`;
   el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>showPlayer(b.dataset.pl));
 }
