@@ -88,11 +88,14 @@ h3{font:600 13px var(--body);margin:0;color:var(--mut);text-transform:uppercase;
 .mh .t{font:700 17px/1 var(--disp);color:var(--fg)}
 .mh .cp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mh .pill{margin-left:auto}
-.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .pr:first-of-type{border-top:0}
 .pr .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pr .st{grid-column:1;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr .q{grid-row:1/span 2;grid-column:2;font:700 22px/1 var(--disp);min-width:62px;text-align:center;padding:6px 8px;border-radius:8px;background:var(--surf2)}
+.pr .qr{grid-row:1/span 2;grid-column:2;font:700 22px/1 var(--disp);min-width:54px;text-align:center;padding:6px 4px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--fg)}
+.pr .qr small{display:block;font:600 10px/1.1 var(--body);margin-top:3px;color:var(--mut)}
+.vs .kv.re{align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}.vs .kv.re b{font-size:26px}
+.pr .q{grid-row:1/span 2;grid-column:3;font:700 22px/1 var(--disp);min-width:62px;text-align:center;padding:6px 8px;border-radius:8px;background:var(--surf2)}
 .pr.val .q{background:var(--acc);color:var(--acc-ink)}
 .pr .q small{display:block;font:600 10px/1.1 var(--body);margin-top:3px;opacity:.75}
 .pr .q small.alt{opacity:1;color:var(--amber)}
@@ -261,7 +264,7 @@ html:has(.ov:not([hidden])){overflow:hidden}
 
     <!-- SIMULA MATCH -->
     <section class="wrap" id="v-sim" hidden>
-      <div class="head"><div><h1>Simula match</h1><div class="sub">Scegli due giocatori dell'archivio e inserisci le quote: l'app li valuta come un match del palinsesto.</div></div></div>
+      <div class="head"><div><h1>Simula match</h1><div class="sub">Scegli due giocatori dell'archivio e vedi subito la quota reale. Se inserisci anche le quote del book, l'app li valuta come un match del palinsesto.</div></div></div>
       <div class="card">
         <div class="frm sim2">
           <fieldset><legend>Giocatore 1</legend><div class="frm"><label class="ddw">Nome<input id="sp0" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="es. luke littler" role="combobox" aria-expanded="false" aria-controls="dd0"><div class="dd" id="dd0" role="listbox" hidden></div></label><label>Quota bet365<input id="sq0" inputmode="decimal" placeholder="1.50"></label></div><div class="chips" id="ss0" style="margin-top:8px"></div></fieldset>
@@ -276,7 +279,7 @@ html:has(.ov:not([hidden])){overflow:hidden}
     <section class="wrap" id="v-sto" hidden>
       <div class="head"><div><h1>Storico match</h1><div class="sub" id="stosub"></div></div></div>
       <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="sq" type="search" placeholder="Filtra per giocatore" autocomplete="off" aria-label="Filtra storico per giocatore"></div>
-      <div class="tw"><table><thead><tr><th>Data</th><th>Match</th><th class="n">Risultato</th><th class="n">Media</th><th class="n hide-m">Checkout</th><th class="n hide-m">180</th><th class="n hide-m">Quote</th></tr></thead><tbody id="stob"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Data</th><th>Match</th><th class="n">Risultato</th><th class="n">Media</th><th class="n hide-m">Checkout</th><th class="n hide-m">180</th><th class="n hide-m">Quote reali</th><th class="n hide-m">Quote book</th></tr></thead><tbody id="stob"></tbody></table></div>
       <div class="row"><button class="btn ghost" id="stomore">Mostra altri</button></div>
     </section>
 
@@ -302,12 +305,18 @@ html:has(.ov:not([hidden])){overflow:hidden}
       <div class="head"><h1>Altro</h1></div>
       <div class="card">
         <h2>Regole value bet</h2>
-        <p class="sub">Un giocatore è value se la quota (bet365, o l'altro book indicato sotto la quota) è almeno pari alla soglia, è migliore dell'avversario su media, checkout % e percentuale di vittorie nel periodo scelto, e il guadagno atteso è positivo. Se manca una delle due quote il guadagno atteso non si può calcolare e il match non è mai value.</p>
+        <p class="sub">Un giocatore è value se la quota è almeno pari alla soglia e il guadagno atteso supera il 2%. Il guadagno atteso usa la probabilità combinata, che unisce le due quote del book (tolto il margine) e la quota reale delle statistiche. Valgono solo le quote di bet365, Eurobet, Sisal, Goldbet, SNAI ed eplay24: gli altri book sono ignorati. Se manca una quota o la quota reale, il match non è mai value. Il periodo scelto qui sotto cambia le statistiche mostrate, non la regola.</p>
         <div class="frm" style="max-width:520px">
           <label>Quota minima<input id="sminq" inputmode="decimal" value="1.25"></label>
           <label>Match minimi per giocatore<input id="sminm" inputmode="numeric" value="1"></label>
           <label>Periodo statistiche<select id="sper"><option value="12m">Ultimi 12 mesi</option><option value="6m">Ultimi 6 mesi</option><option value="3m">Ultimi 3 mesi</option><option value="1m">Ultimo mese</option><option value="anno">Anno solare</option><option value="all">Tutto lo storico</option></select></label>
         </div>
+      </div>
+      <div class="card">
+        <h2>Quota reale</h2>
+        <p class="sub">È la quota senza margine che risulta solo dai match giocati: 1 diviso la probabilità di vittoria. Le quote dei book non entrano mai nel calcolo. Contano la media a 3 frecce, la forma degli ultimi giorni, i leg vinti in rapporto alla forza degli avversari e la lunghezza del match. Checkout % e 180 non hanno un peso a parte: nelle prove non miglioravano la previsione, perché sono già dentro la media.</p>
+        <p class="sub">Servono almeno 3 match per ogni giocatore, altrimenti compare “–”. Il periodo scelto qui sopra non la cambia: usa tutto lo storico.</p>
+        <p class="sub">Prova sui 2.661 match da settembre a dicembre 2026, non usati per tarare il modello: quando la probabilità era circa il 65% il giocatore ha vinto il 66% delle volte, quando era circa il 74% ha vinto il 78%. Sui 1.798 che avevano anche le quote, la quota reale ha indicato il vincitore nel 67,5% dei casi e i book nel 67,9%. Puntare ogni volta che il book pagava più della quota reale non avrebbe dato un guadagno (ROI −0,8%, con un margine d'errore di ±6,9): una quota più alta di quella reale, da sola, non è un segnale di gioco. Per questo la regola value unisce le due informazioni.</p>
       </div>
       </section>
     <footer class="legal"><b>18+ · Solo a scopo informativo.</b> Non è un invito a scommettere. Le quote sono indicative e possono essere cambiate: le probabilità sono stime, non garanzie. Il gioco può causare dipendenza.</footer>
@@ -362,12 +371,12 @@ function build(){
   for(const [id,m] of Object.entries(added).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0))){
     (m.rows||[]).slice(0,2).forEach((x,j)=>src.push({n:next+j,r:x.r,t0:m.ts||0,key:'m'+id+'-'+j,c:m.c||'',src:m.src||'app'}));next+=2}
   for(const x of src){const e=edits[x.key];x.q0=num((x.r||[])[3]);x.qh=e&&Array.isArray(e.qh)?e.qh:null;if(e&&e.v){x.r=(x.r||[]).slice();for(const [c,v] of Object.entries(e.v))x.r[+c]=v==null?'':String(v)}}
-  ROWS=src.map(x=>{const r=x.r||[];return{n:x.n,key:x.key,src:x.src,c:x.c||progC[x.key]||'',ds:String(r[0]??'').trim(),dt:pdate(r[0]),t:String(r[1]??'').trim(),p:nm(r[2]),q:num(r[3]),E:num(r[4]),F:num(r[5]),G:num(r[6]),H:num(r[7]),J:num(r[9]),bk:String(r[23]??'').trim(),q0:x.q0,qh:x.qh,t0:x.t0}});
+  ROWS=src.map(x=>{const r=x.r||[];return{n:x.n,key:x.key,src:x.src,c:x.c||progC[x.key]||'',ds:String(r[0]??'').trim(),dt:pdate(r[0]),t:String(r[1]??'').trim(),p:nm(r[2]),q:num(r[3]),E:num(r[4]),F:num(r[5]),G:num(r[6]),H:num(r[7]),J:num(r[9]),bk:String(r[23]??'').trim(),qm:num(r[24]),bm:String(r[25]??'').trim(),q0:x.q0,qh:x.qh,t0:x.t0}});
   const byN=new Map(ROWS.map(x=>[x.n,x]));
   for(const x of ROWS)x.o=byN.get(x.n%2===0?x.n+1:x.n-1)||null;
   BYK=new Map(ROWS.map(x=>[x.key,x]));
   MATCHES=ROWS.filter(x=>x.n%2===0&&x.o&&x.p&&x.o.p);
-  circuits();VB=null;stats();computeUP();
+  circuits();VB=null;stats();realOdds();computeUP();
   $('#dbinfo').textContent=`${MATCHES.length.toLocaleString('it-IT')} match · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
   render();
 }
@@ -419,19 +428,46 @@ function stats(){
   for(const a of Object.values(P)){a.avg=a.cF?a.sF/a.cF:null;a.co=a.sH?a.sG/a.sH:null;a.wr=a.m?a.w/a.m:null;a.t180=a.cJ?a.sJ/a.cJ:null;a.t180l=a.legs?a.sJ/a.legs:null;
     const l5=a.list.filter(x=>x.F!=null).slice(-5);a.f5=l5.length?l5.reduce((s,x)=>s+x.F,0)/l5.length:null}
   $('#persub').textContent=`Statistiche: ${S.per==='anno'?'anno '+today().getFullYear():PERL[S.per]} · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
-  $('#valinfo').textContent=`Value: quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, guadagno atteso positivo${S.minM>1?` · almeno ${S.minM} match`:''}`;
+  $('#valinfo').textContent=`Value: quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%, unendo quota del book e statistiche${S.minM>1?` · almeno ${S.minM} match`:''}`;
 }
-/* probabilità: quota senza margine del book, corretta con le statistiche. Pesi stimati sull'archivio al 21/12/2026 */
-const W0=[0.91414,-0.00166,0.35344,-0.02256];
+/* regola value: probabilità combinata tra quota del book senza margine e quota reale (statistiche). Pesi stimati sull'archivio feb-dic 2026 */
+const WC=[0.6953,0.4535],EVM=1.02;
 const lgt=p=>Math.log(p/(1-p)),sgm=z=>1/(1+Math.exp(-z));
 function noVig(q1,q2){let lo=.5,hi=3;for(let i=0;i<40;i++){const k=(lo+hi)/2;if(Math.pow(q1,-k)+Math.pow(q2,-k)>1)lo=k;else hi=k}return Math.pow(q1,-lo)}
 function feats(a,b,q1,q2){if(!(q1>1&&q2>1)||!a||!b||a.avg==null||b.avg==null||a.co==null||b.co==null||!a.m||!b.m)return null;
   const s=c=>(c.w+4)/(c.m+8),u=s(a)*(1-s(b)),v=s(b)*(1-s(a));return[lgt(noVig(q1,q2)),lgt(u/(u+v)),(a.avg-b.avg)/10,(a.co-b.co)*10]}
 const probW=(f,w)=>f?sgm(f.reduce((s,v,i)=>s+v*w[i],0)):null;
-const prob=(a,b,q1,q2)=>probW(feats(a,b,q1,q2),W0);
-function judge(x){const a=P[x.p],b=x.o&&P[x.o.p];const pr=prob(a,b,x.q,x.o?.q);
+const feat2=x=>x&&x.o&&x.q>1&&x.o.q>1&&x.pr>0&&x.pr<1?[lgt(noVig(x.q,x.o.q)),lgt(x.pr)]:null;
+/* i sei book considerati: gli altri non generano value e non compaiono come quota più alta */
+const bookOk=b=>/^(bet365|eurobet|sisal|goldbet|snai|e-?play ?24)$/i.test(b);
+function judge(x){const a=P[x.p],b=x.o&&P[x.o.p];const pr=probW(feat2(x),WC);
   const better=!!(a&&b&&a.avg!=null&&b.avg!=null&&a.co!=null&&b.co!=null&&a.wr!=null&&b.wr!=null&&a.avg>b.avg&&a.co>b.co&&a.wr>b.wr);
-  return{a,b,better,pr,val:better&&a.m>=S.minM&&b.m>=S.minM&&x.q!=null&&x.q>=S.minQ-1e-9&&pr!=null&&pr*x.q>1}}
+  return{a,b,better,pr,val:!!(a&&b)&&bookOk(bkL(x))&&bookOk(bkL(x.o))&&a.m>=S.minM&&b.m>=S.minM&&x.q!=null&&x.q>=S.minQ-1e-9&&pr!=null&&pr*x.q>EVM}}
+
+/* ---------- quota reale: solo statistiche dei match giocati, mai le quote dei book ----------
+   Per ogni giocatore: media a 3 frecce corretta per il campione, forma degli ultimi giorni, forza (quota di leg vinti rispetto all'avversario).
+   Ogni match usa solo i match dei giorni precedenti. Pesi stimati sull'archivio feb-dic 2026. */
+const QR={hl:800,hs:2,k2:12,kF:3,prior:84,po:.7,K:.2,al:.3,eA:.5,min:3,w:[0.69389,1.45429,2.26768]};
+let RT={},NL={};
+const qrLegs=m=>{const e=Math.max(m.E,m.o.E),g=(m.G||0)+(m.o.G||0);return g>1.3*(m.E+m.o.E)&&e<=7&&m.cc!=='MODUS'?e*2.6:e};
+const qrPow=(a,d)=>{const t=Math.max(0,(d-a.t)/864e5);return[Math.pow(.5,t/QR.hl),Math.pow(.5,t/QR.hs)]};
+function qrV(a,d){const [u,v]=qrPow(a,d),f=a.f*u,F=a.F*u,f2=a.f2*v,F2=a.F2*v,pr=f>0?QR.prior+QR.po*(a.of/a.f-QR.prior):QR.prior,av=(F+QR.kF*pr)/(f+QR.kF);
+  return{e:a.e,av,fo:(F2+QR.k2*av)/(f2+QR.k2)}}
+function qrP(p1,p2,d,n){const a=RT[p1],b=RT[p2];if(!a||!b||a.m<QR.min||b.m<QR.min)return null;
+  const A=qrV(a,d),B=qrV(b,d),s=Math.pow(n/5,QR.al),w=QR.w;return sgm(s*(w[0]*(A.e-B.e)+w[1]*(A.av-B.av)/10+w[2]*(A.fo-A.av-B.fo+B.av)/10))}
+function realOdds(){RT={};NL={};const L=MATCHES.filter(m=>m.E!=null&&m.o.E!=null&&m.E!==m.o.E&&m.dt).sort((a,b)=>a.dt-b.dt||tmin(a.t)-tmin(b.t));
+  const get=p=>RT[p]||(RT[p]={e:0,F:0,f:0,F2:0,f2:0,of:0,t:0,m:0});
+  for(let i=0;i<L.length;){const d=+L[i].dt;let j=i;while(j<L.length&&+L[j].dt===d)j++;
+    for(let k=i;k<j;k++){const m=L[k],p=qrP(m.p,m.o.p,d,qrLegs(m));m.pr=p;m.o.pr=p==null?null:1-p;(NL[m.ev||m.c]||(NL[m.ev||m.c]=[])).push(qrLegs(m))}
+    for(let k=i;k<j;k++){const m=L[k],a=get(m.p),b=get(m.o.p);
+      for(const z of [a,b])if(z.t!==d){const [u,v]=qrPow(z,d);z.F*=u;z.f*=u;z.of*=u;z.F2*=v;z.f2*=v;z.t=d}
+      const A=qrV(a,d),B=qrV(b,d),g=QR.K*(m.E/(m.E+m.o.E)-sgm(QR.eA*(A.av-B.av)/10+a.e-b.e)),w=Math.sqrt((m.E+m.o.E)/7);a.e+=g;b.e-=g;
+      for(const [x,z,o] of [[m,a,B],[m.o,b,A]]){z.m++;if(x.F>35&&x.F<125){z.F+=w*x.F;z.f+=w;z.F2+=w*x.F;z.f2+=w;z.of+=w*o.av}}}
+    i=j}
+  /* match da giocare: lunghezza presa dagli ultimi match dello stesso torneo */
+  for(const m of MATCHES)if(m.E==null&&m.o.E==null&&m.dt){const l=(NL[m.ev||m.c]||[]).slice(-6).sort((a,b)=>a-b),p=qrP(m.p,m.o.p,+m.dt,l.length?l[l.length>>1]:6);m.pr=p;m.o.pr=p==null?null:1-p}}
+const meglio=x=>x.qm!=null&&bookOk(x.bm)&&(x.q==null||x.qm>x.q)?x.qm:null;
+const qr=p=>p==null?'–':(1/p>=10?(1/p).toFixed(1):(1/p).toFixed(2));
 
 /* ---------- palinsesto ---------- */
 function render(){if(view==='pal')renderPal();if(view==='sim')renderSim();if(view==='gio')curPlayer?renderPlayer(curPlayer):renderPlayers();if(view==='sto')renderSto();if(view==='cls')renderCls();if(view==='pk')renderVB();if($('#ov').dataset.k&&!$('#sheet').contains(document.activeElement))openMatch($('#ov').dataset.k,true)}
@@ -454,7 +490,7 @@ function renderPal(){
   $('#pal').innerHTML=Object.entries(groups).map(([d,xs])=>`<div class="day"><div class="dayh"><h2>${esc(DAYF.format(new Date(d+'T00:00')))}</h2><span class="sub">${xs.length} match</span></div><div class="grid">${xs.map(card).join('')}</div></div>`).join('');
 }
 function prow(x){const j=judge(x),a=j.a;
-  return `<div class="pr${j.val?' val':''}"><span class="nm">${esc(title(x.p))}</span><span class="q num"${x.q!=null?` data-q="${esc(x.key)}"`:''}>${x.q!=null?q3(x.q)+qArr(x):'–'}${x.q!=null?`<small class="${/^bet365$/i.test(bkL(x))?'':'alt'}">${esc(bkL(x))}</small>`:''}</span><span class="st num">${a?`media ${f2(a.avg)} · co ${pc(a.co)} · vinti ${pc(a.wr)} · ${a.m} m`:'nessun match nel periodo'}</span></div>`}
+  return `<div class="pr${j.val?' val':''}"><span class="nm">${esc(title(x.p))}</span><span class="qr num" title="Quota reale: calcolata solo dalle statistiche">${qr(x.pr)}<small>reale</small></span><span class="q num"${x.q!=null?` data-q="${esc(x.key)}"`:''}>${x.q!=null?q3(x.q)+qArr(x):'–'}${x.q!=null?`<small class="${/^bet365$/i.test(bkL(x))?'':'alt'}">${esc(bkL(x))}</small>`:''}</span><span class="st num">${a?`media ${f2(a.avg)} · co ${pc(a.co)} · vinti ${pc(a.wr)} · ${a.m} m`:'nessun match nel periodo'}</span></div>`}
 function card(x){const v=judge(x).val||judge(x.o).val;const small=Math.min(P[x.p]?.m||0,P[x.o.p]?.m||0)<5;
   return `<button class="match${v?' v':''}" data-k="${esc(x.key)}"><div class="mh"><span class="t num">${esc(x.t||'–')}</span><span class="cp">${esc(x.c||'')}</span>${v?'<span class="pill g">VALUE</span>':small?'<span class="pill a">pochi dati</span>':''}</div>${prow(x)}${prow(x.o)}</button>`}
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayF=b.dataset.d;renderPal()});
@@ -484,14 +520,15 @@ function openMatch(k,refresh){
   const h2h=MATCHES.filter(m=>m.E!=null&&m.o.E!=null&&((m.p===x.p&&m.o.p===o.p)||(m.p===o.p&&m.o.p===x.p)));
   const wA=h2h.filter(m=>(m.p===x.p?m.E>m.o.E:m.o.E>m.E)).length;
   const box=(r,j,pr)=>{const ev=pr!=null&&r.q?pr*r.q-1:null;return `<div class="${j.val?'ok':''}"><b>${esc(title(r.p))}</b>${j.val?'<span class="pill g">VALUE BET</span>':j.better?'<span class="pill">favorito dai numeri</span>':''}
-    <div class="kv"><span>Quota ${esc(bkL(r))}</span>${r.q!=null?`<button type="button" class="qb" data-q="${esc(r.key)}" aria-label="Storico quota">${r.q.toFixed(3)}${qArr(r)}</button>`:'<b style="font-size:16px">–</b>'}</div><div class="kv"><span>Probabilità implicita</span><span class="num">${r.q?(100/r.q).toFixed(1)+'%':'–'}</span></div>
-    <div class="kv"><span>Probabilità di vittoria stimata</span><span class="num">${pr==null?'–':(pr*100).toFixed(1)+'%'}</span></div><div class="kv"><span>Guadagno atteso</span><span class="num">${ev==null?'–':(ev>=0?'+':'')+(ev*100).toFixed(1)+'%'}</span></div></div>`};
+    <div class="kv re"><span>Quota reale</span><b class="num">${qr(r.pr)}</b></div><div class="kv"><span>Probabilità dalle statistiche</span><span class="num">${pc(r.pr)}</span></div>
+    <div class="kv"><span>Quota ${esc(bkL(r))}</span>${r.q!=null?`<button type="button" class="qb" data-q="${esc(r.key)}" aria-label="Storico quota">${r.q.toFixed(3)}${qArr(r)}</button>`:'<b style="font-size:16px">–</b>'}</div>${meglio(r)!=null?`<div class="kv"><span>Più alta: ${esc(r.bm)}</span><span class="num">${r.qm.toFixed(2)}</span></div>`:''}<div class="kv"><span>Probabilità implicita</span><span class="num">${r.q?(100/r.q).toFixed(1)+'%':'–'}</span></div>
+    <div class="kv"><span>Probabilità combinata</span><span class="num">${pr==null?'–':(pr*100).toFixed(1)+'%'}</span></div><div class="kv"><span>Guadagno atteso</span><span class="num">${ev==null?'–':(ev>=0?'+':'')+(ev*100).toFixed(1)+'%'}</span></div></div>`};
   const sTop=refresh?$('#sheet').scrollTop:0,sDet=!!(refresh&&$('#sheet details')?.open);
   $('#sheet').innerHTML=`<div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><h3>${esc(x.c||'Match')} · ${x.dt?esc(DAYF.format(x.dt)):esc(x.ds)} · ${esc(x.t)}</h3><h2 style="font-size:24px;margin-top:4px">${esc(title(x.p))} – ${esc(title(o.p))}</h2></div><button class="x" id="sx" aria-label="Chiudi">×</button></div>
    ${x.E!=null&&o.E!=null?`<div class="card"><h3>Risultato</h3><div style="font:700 32px var(--disp)">${x.E} – ${o.E}</div><div class="sub">media ${f2(x.F)} – ${f2(o.F)} · checkout ${x.G??'–'}/${x.H??'–'} – ${o.G??'–'}/${o.H??'–'} · 180 ${x.J??'–'} – ${o.J??'–'}</div></div>`:''}
    <div class="vs">${box(x,ja,pa)}${box(o,jb,pa==null?null:1-pa)}</div>
    <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n">${esc(title(x.p))}</th><th class="n">${esc(title(o.p))}</th></tr></thead><tbody>${cmp}</tbody></table></div>
-   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA}`:'nessuno'}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Value = quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, e guadagno atteso positivo. La probabilità stimata parte dalle due quote senza il margine del book e la corregge con le statistiche${pa==null?': qui manca una quota o una statistica, quindi non si può calcolare':''}. Guadagno atteso = probabilità stimata × quota − 1. È un'indicazione, non una garanzia.</div>
+   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA}`:'nessuno'}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. La quota reale usa solo le statistiche dei match giocati prima di questa data (media, forma, leg vinti e forza degli avversari), mai le quote dei book${x.pr==null?`: qui manca perché uno dei due ha meno di ${QR.min} match`:''}. La probabilità combinata unisce la quota reale alle due quote del book senza margine${pa==null?': qui manca una quota o la quota reale, quindi non si può calcolare':''}. Guadagno atteso = probabilità combinata × quota − 1. Value = quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%. È un'indicazione in prova, non una garanzia.</div>
    <div class="row"><button class="btn ghost" data-pl="${esc(x.p)}">Scheda ${esc(title(x.p))}</button><button class="btn ghost" data-pl="${esc(o.p)}">Scheda ${esc(title(o.p))}</button></div>`;
   $('#ov').hidden=false;$('#ov').dataset.k=x.key;if(sDet)$('#sheet details').open=true;if(!refresh)$('#sx').focus({preventScroll:true});$('#sheet').scrollTop=sTop;
   $('#sx').onclick=closeSheet;
@@ -613,7 +650,7 @@ function renderSto(){const q=nm($('#sq').value);
   const L=MATCHES.filter(m=>(m.E!=null||m.o.E!=null)&&(!q||m.p.includes(q)||m.o.p.includes(q))).sort((x,y)=>(y.dt||0)-(x.dt||0)||tmin(y.t)-tmin(x.t));
   const inc=L.filter(m=>m.E==null||m.o.E==null).length;
   $('#stosub').textContent=`${L.length.toLocaleString('it-IT')} match giocati`+(inc?` · ${inc} da completare`:'');
-  $('#stob').innerHTML=L.slice(0,stoN).map(m=>{const ok=m.E!=null&&m.o.E!=null;return `<tr class="click" data-k="${esc(m.key)}"${ok?'':' style="background:var(--acc-soft)"'}><td>${m.dt?esc(SHORTF.format(m.dt)):esc(m.ds)}</td><td><span class="${ok&&m.E<m.o.E?'sub':''}">${esc(title(m.p))}</span> – <span class="${ok&&m.o.E<m.E?'sub':''}">${esc(title(m.o.p))}</span>${ok?'':' <span class="pill a">da completare</span>'}<div class="sub mob" style="gap:10px"><span>CO ${m.G??'–'}/${m.H??'–'} · ${m.o.G??'–'}/${m.o.H??'–'}</span><span>180 ${m.J??'–'}–${m.o.J??'–'}</span></div></td><td class="n"><b>${m.E??'–'} – ${m.o.E??'–'}</b></td><td class="n">${f2(m.F)} – ${f2(m.o.F)}</td><td class="n hide-m">${m.G??'–'}/${m.H??'–'} · ${m.o.G??'–'}/${m.o.H??'–'}</td><td class="n hide-m">${m.J??'–'} – ${m.o.J??'–'}</td><td class="n hide-m">${m.q!=null?m.q.toFixed(2):'–'} / ${m.o.q!=null?m.o.q.toFixed(2):'–'}</td></tr>`}).join('')||'<tr><td colspan="7" class="sub">Nessun match.</td></tr>';
+  $('#stob').innerHTML=L.slice(0,stoN).map(m=>{const ok=m.E!=null&&m.o.E!=null;return `<tr class="click" data-k="${esc(m.key)}"${ok?'':' style="background:var(--acc-soft)"'}><td>${m.dt?esc(SHORTF.format(m.dt)):esc(m.ds)}</td><td><span class="${ok&&m.E<m.o.E?'sub':''}">${esc(title(m.p))}</span> – <span class="${ok&&m.o.E<m.E?'sub':''}">${esc(title(m.o.p))}</span>${ok?'':' <span class="pill a">da completare</span>'}<div class="sub mob" style="gap:10px"><span>CO ${m.G??'–'}/${m.H??'–'} · ${m.o.G??'–'}/${m.o.H??'–'}</span><span>180 ${m.J??'–'}–${m.o.J??'–'}</span><span>Reali ${qr(m.pr)} / ${qr(m.o.pr)}</span></div></td><td class="n"><b>${m.E??'–'} – ${m.o.E??'–'}</b></td><td class="n">${f2(m.F)} – ${f2(m.o.F)}</td><td class="n hide-m">${m.G??'–'}/${m.H??'–'} · ${m.o.G??'–'}/${m.o.H??'–'}</td><td class="n hide-m">${m.J??'–'} – ${m.o.J??'–'}</td><td class="n hide-m">${qr(m.pr)} / ${qr(m.o.pr)}</td><td class="n hide-m">${m.q!=null?m.q.toFixed(2):'–'} / ${m.o.q!=null?m.o.q.toFixed(2):'–'}</td></tr>`}).join('')||'<tr><td colspan="8" class="sub">Nessun match.</td></tr>';
   $('#stomore').hidden=L.length<=stoN}
 $('#stob').addEventListener('click',e=>{const r=e.target.closest('[data-k]');if(r)openMatch(r.dataset.k)});
 
@@ -638,8 +675,14 @@ function backtest(){
   const ms=[...new Set(tr.map(t=>t.m))].sort((a,b)=>a-b);
   for(const m of ms.slice(3)){const w=fitW(tr.filter(t=>t.m<m));for(const b of bets)if(b.m===m&&b.f){b.ok=true;b.nw=probW(b.f,w)*b.q>1}}
   return bets}
-function fitW(L){const n=4;let w=[1,0,0,0];
-  for(let it=0;it<12;it++){const g=[0,0,0,0],H=g.map(()=>[0,0,0,0]);
+/* nuova regola: ogni mese usa pesi combinati stimati solo sui mesi precedenti */
+function backtest2(){const mk=d=>d.getFullYear()*12+d.getMonth(),t0=new Date(2026,1,1),out=[];
+  const L=MATCHES.filter(m=>m.E!=null&&m.o.E!=null&&m.E!==m.o.E&&m.dt&&m.dt>=t0&&feat2(m)).sort((a,b)=>a.dt-b.dt||tmin(a.t)-tmin(b.t)).map(x=>({x,m:mk(x.dt),f:feat2(x),y:x.E>x.o.E?1:0}));
+  for(const m of [...new Set(L.map(t=>t.m))].slice(3)){const w=fitW(L.filter(t=>t.m<m));
+    for(const t of L)if(t.m===m){const p=probW(t.f,w);for(const [r,pr] of [[t.x,p],[t.x.o,1-p]])if(r.q>=S.minQ-1e-9&&pr*r.q>EVM){const won=r.E>r.o.E;out.push({x:r,q:r.q,won,pr:won?r.q-1:-1,m})}}}
+  return out}
+function fitW(L){const n=L[0]?L[0].f.length:0;let w=Array.from({length:n},(_,i)=>i?0:1);
+  for(let it=0;it<12;it++){const g=w.map(()=>0),H=g.map(()=>w.map(()=>0));
     for(const t of L){const p=probW(t.f,w),v=p*(1-p);for(let i=0;i<n;i++){g[i]+=(t.y-p)*t.f[i];for(let j=0;j<n;j++)H[i][j]+=v*t.f[i]*t.f[j]}}
     const M=H.map((r,i)=>r.map((v,j)=>i===j?v+1e-6:v).concat(g[i]));
     for(let i=0;i<n;i++){const p=M[i][i];for(let k=i;k<=n;k++)M[i][k]/=p;for(let r=0;r<n;r++)if(r!==i){const c=M[r][i];for(let k=i;k<=n;k++)M[r][k]-=c*M[i][k]}}
@@ -651,11 +694,10 @@ const roiS=v=>v==null?'–':(v>=0?'+':'')+(v*100).toFixed(1)+'%';
 const cls=v=>v==null?'':v>0?'w':v<0?'l':'';
 $('#vq').addEventListener('input',()=>{vbN=100;renderVB()});$('#vbmore').onclick=()=>{vbN+=200;renderVB()};
 function renderVB(){
-  if(!VB)VB=backtest();const same=VB.filter(b=>b.ok),B=same.filter(b=>b.nw),t=agg(B);
-  const per=S.per==='all'?'tutto lo storico precedente':PERL[S.per];
-  $('#vbsub').textContent=`Ogni match giocato con quota è valutato con le statistiche disponibili prima di quel giorno (${per}). Regola: quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, guadagno atteso positivo${S.minM>1?`, almeno ${S.minM} match`:''}. Puntata fissa di 1 unità.`;
+  if(!VB){const n=backtest2(),m0=n.length?n[0].m:1e9;VB={n,o:backtest().filter(b=>b.ok&&b.nw&&b.m>=m0)}}const B=VB.n,same=VB.o,t=agg(B);
+  $('#vbsub').textContent=`Ogni match giocato con quota è valutato con i soli dati dei giorni precedenti. Regola: quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%, unendo quota del book e statistiche. Puntata fissa di 1 unità.`;
   $('#vbcmp').innerHTML=[['Nuova regola',B],['Vecchia regola',same]].map(([l,L])=>{const g=agg(L);return `<tr><td><b>${l}</b></td><td class="n">${g.n.toLocaleString('it-IT')}</td><td class="n ${cls(g.pr)}">${sgn(g.pr)}</td><td class="n ${cls(g.roi)}">${roiS(g.roi)}<div class="sub" style="font-size:11px;font-weight:500">${g.err==null?'':'± '+(g.err*100).toFixed(1)}</div></td></tr>`}).join('');
-  const er=t.err;$('#vbnote').textContent=(same.length?`Stessi mesi per entrambe, dal ${SHORTF.format(same[0].x.dt)}. `:'')+(er==null?'':Math.abs(t.roi)<=er?'Il ROI della nuova regola è dentro il margine d\'errore: non è un guadagno dimostrato.':t.roi>0?'Il ROI della nuova regola supera il margine d\'errore, ma i risultati passati non garantiscono quelli futuri.':'La nuova regola è in perdita oltre il margine d\'errore.');
+  const er=t.err;$('#vbnote').textContent=(B.length?`Stessi mesi per entrambe, dal ${SHORTF.format(B[0].x.dt)}. Vecchia regola: migliore su media, checkout % e vinti %. `:'')+(er==null?'':Math.abs(t.roi)<=er?'Il ROI della nuova regola è dentro il margine d\'errore: non è un guadagno dimostrato.':t.roi>0?'Il ROI della nuova regola supera il margine d\'errore, ma i risultati passati non garantiscono quelli futuri.':'La nuova regola è in perdita oltre il margine d\'errore.');
   const avgQ=t.n?B.reduce((s,b)=>s+b.q,0)/t.n:null;
   $('#vbsum').innerHTML=[['Value bet',t.n.toLocaleString('it-IT')],['Vinte',t.n?`${t.w} · ${pc(t.hit)}`:'–'],['Profitto',t.n?sgn(t.pr)+' u':'–'],['ROI',roiS(t.roi)],['Quota media',avgQ?avgQ.toFixed(2):'–'],['Pareggio a',avgQ?pc(1/avgQ):'–']].map(([l,v],i)=>`<div class="tile"><span>${l}</span><b class="num" style="${i>1&&i<4&&t.n?`color:var(--${t.pr>=0?'acc':'red'})`:''}">${esc(v)}</b></div>`).join('');
   // grafico profitto cumulato
@@ -697,9 +739,9 @@ function renderSim(){
   [0,1].forEach(s=>{const f=F[s],raw=$('#sp'+s).value.trim();
     $('#ss'+s).innerHTML=f.p&&nm(raw)!==f.p?`<span class="sub">Trovato: <b>${esc(title(f.p))}</b></span>`:raw&&!f.p&&f.sug.length?`<span class="sub">Scegli dal menu: ${f.sug.length} giocatori corrispondono.</span>`:raw&&!f.p?`<span class="sub">Nessun giocatore con match nel periodo scelto.</span>`:''});
   const el=$('#sres');
-  if(!F[0].p||!F[1].p){el.innerHTML=`<div class="card empty"><b>Scegli due giocatori</b>Scrivi il nome (basta una parte, es. "littler") e inserisci le quote bet365.</div>`;return}
+  if(!F[0].p||!F[1].p){el.innerHTML=`<div class="card empty"><b>Scegli due giocatori</b>Scrivi il nome (basta una parte, es. "littler") per vedere la quota reale. Le quote bet365 servono solo per il verdetto value.</div>`;return}
   if(F[0].p===F[1].p){el.innerHTML=`<div class="card empty"><b>Stesso giocatore</b>Scegli due giocatori diversi.</div>`;return}
-  const x={p:F[0].p,q:num($('#sq0').value)},o={p:F[1].p,q:num($('#sq1').value)};x.o=o;o.o=x;
+  const x={p:F[0].p,q:num($('#sq0').value)},o={p:F[1].p,q:num($('#sq1').value)};x.o=o;o.o=x;x.pr=qrP(x.p,o.p,+today(),6);o.pr=x.pr==null?null:1-x.pr;
   for(const r of [x,o])if(r.q!=null&&r.q<=1)r.q=null;
   const ja=judge(x),jb=judge(o),a=ja.a,b=jb.a,pa=ja.pr;
   const met=[['Media','avg',f2],['Checkout %','co',pc],['Vinti %','wr',pc],['180 / match','t180',f2],['180 / leg','t180l',v=>v==null?'–':v.toFixed(3)],['Forma (ult. 5)','f5',f2],['Match nel periodo','m',v=>v??0]];
@@ -708,17 +750,18 @@ function renderSim(){
   const h2h=MATCHES.filter(m=>m.E!=null&&m.o.E!=null&&((m.p===x.p&&m.o.p===o.p)||(m.p===o.p&&m.o.p===x.p))).sort((u,v)=>(v.dt||0)-(u.dt||0));
   const wA=h2h.filter(m=>(m.p===x.p?m.E>m.o.E:m.o.E>m.E)).length;
   const marg=x.q&&o.q?(1/x.q+1/o.q-1):null;
-  const box=(r,j,pr)=>{const ev=pr!=null&&r.q?pr*r.q-1:null;const fair=pr?1/pr:null;
+  const box=(r,j,pr)=>{const ev=pr!=null&&r.q?pr*r.q-1:null;
     return `<div class="${j.val?'ok':''}"><b>${esc(title(r.p))}</b>${j.val?'<span class="pill g">VALUE BET</span>':j.better?`<span class="pill">favorito dai numeri${r.q==null?'':r.q<S.minQ?' · quota sotto soglia':''}</span>`:''}
+    <div class="kv re"><span>Quota reale</span><b class="num">${qr(r.pr)}</b></div><div class="kv"><span>Probabilità dalle statistiche</span><span class="num">${pc(r.pr)}</span></div>
     <div class="kv"><span>Quota bet365</span><b style="font-size:16px">${r.q!=null?r.q.toFixed(2):'–'}</b></div><div class="kv"><span>Probabilità implicita</span><span class="num">${r.q?(100/r.q).toFixed(1)+'%':'–'}</span></div>
-    <div class="kv"><span>Probabilità stimata</span><span class="num">${pr==null?'–':(pr*100).toFixed(1)+'%'}</span></div><div class="kv"><span>Quota giusta</span><span class="num">${fair?fair.toFixed(2):'–'}</span></div><div class="kv"><span>Guadagno atteso</span><span class="num" style="${ev!=null?`color:var(--${ev>=0?'acc':'red'});font-weight:700`:''}">${ev==null?'–':(ev>=0?'+':'')+(ev*100).toFixed(1)+'%'}</span></div></div>`};
+    <div class="kv"><span>Probabilità combinata</span><span class="num">${pr==null?'–':(pr*100).toFixed(1)+'%'}</span></div><div class="kv"><span>Guadagno atteso</span><span class="num" style="${ev!=null?`color:var(--${ev>=0?'acc':'red'});font-weight:700`:''}">${ev==null?'–':(ev>=0?'+':'')+(ev*100).toFixed(1)+'%'}</span></div></div>`};
   const verdict=ja.val?x:jb.val?o:null;
   const head=verdict?`<div class="card" style="border-color:var(--acc);background:var(--acc-soft)"><h3 style="color:var(--acc)">Value bet</h3><div style="font:700 26px/1.1 var(--disp);margin-top:4px">${esc(title(verdict.p))} @ ${verdict.q.toFixed(2)}</div></div>`
-    :`<div class="card"><h3>Nessuna value bet</h3><div class="sub" style="margin-top:4px">${x.q==null||o.q==null?'Inserisci entrambe le quote per il verdetto completo.':ja.better||jb.better?`${esc(title((ja.better?x:o).p))} è migliore sui tre numeri, ma ${(ja.better?x:o).q<S.minQ-1e-9?`la quota è sotto ${S.minQ.toFixed(2)}`:Math.min(a?.m||0,b?.m||0)<S.minM?`ci sono meno di ${S.minM} match`:'la quota paga troppo poco: guadagno atteso non positivo'}.`:'Nessuno dei due è migliore insieme su media, checkout % e vinti %.'}</div></div>`;
+    :`<div class="card"><h3>Nessuna value bet</h3><div class="sub" style="margin-top:4px">${x.q==null||o.q==null?'Inserisci entrambe le quote per il verdetto completo.':pa==null?`Uno dei due ha meno di ${QR.min} match: senza quota reale il verdetto non si può calcolare.`:Math.min(a?.m||0,b?.m||0)<S.minM?`Ci sono meno di ${S.minM} match per uno dei due.`:`Nessuna delle due quote paga almeno il 2% in più del dovuto${Math.max(pa*x.q,(1-pa)*o.q)>EVM?`, oppure la quota è sotto ${S.minQ.toFixed(2)}`:''}.`}</div></div>`;
   el.innerHTML=`${head}
    <div class="vs">${box(x,ja,pa)}${box(o,jb,pa==null?null:1-pa)}</div>
    <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n">${esc(title(x.p))}</th><th class="n">${esc(title(o.p))}</th></tr></thead><tbody>${cmp}</tbody></table></div>
-   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA} (ultimo: ${h2h[0].dt?esc(SHORTF.format(h2h[0].dt)):esc(h2h[0].ds)}, ${h2h[0].p===x.p?h2h[0].E+' – '+h2h[0].o.E:h2h[0].o.E+' – '+h2h[0].E})`:'nessuno'}${marg!=null?` · margine bookmaker ${(marg*100).toFixed(1)}%`:''}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Stesse regole del palinsesto: value = quota ≥ ${S.minQ.toFixed(2)}, migliore su media, checkout % e vinti %, e guadagno atteso positivo (${PERL[S.per]}). La probabilità stimata parte dalle due quote senza il margine del book e la corregge con le statistiche.</div>
+   <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA} (ultimo: ${h2h[0].dt?esc(SHORTF.format(h2h[0].dt)):esc(h2h[0].ds)}, ${h2h[0].p===x.p?h2h[0].E+' – '+h2h[0].o.E:h2h[0].o.E+' – '+h2h[0].E})`:'nessuno'}${marg!=null?` · margine bookmaker ${(marg*100).toFixed(1)}%`:''}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Stesse regole del palinsesto: value = quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%. La quota reale usa solo le statistiche, mai le quote, ed è calcolata per un match a 6 leg${x.pr==null?` (qui manca perché uno dei due ha meno di ${QR.min} match)`:''}. La probabilità combinata la unisce alle due quote del book senza margine.</div>
    <div class="row"><button class="btn ghost" data-pl="${esc(x.p)}">Scheda ${esc(title(x.p))}</button><button class="btn ghost" data-pl="${esc(o.p)}">Scheda ${esc(title(o.p))}</button></div>`;
   el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>showPlayer(b.dataset.pl));
 }

@@ -27,7 +27,7 @@ def save(n,o):
 meta=load(a.meta);st=meta.get('stato',{})
 E={}
 for k,e in load(a.edits).items():
-    o={'v':{c:v for c,v in (e.get('v') or {}).items() if c in('0','1','2','3','4','5','6','7','9','23')}}
+    o={'v':{c:v for c,v in (e.get('v') or {}).items() if c in('0','1','2','3','4','5','6','7','9','23','24','25')}}
     if isinstance(e.get('qh'),list):o['qh']=[pick(q,('t','q','b')) for q in e['qh'] if isinstance(q,dict)]
     E[k]=o
 live={'matches':{k:{'ts':m.get('ts',0),'c':m.get('c',''),'rows':[{'r':row(x.get('r'))} for x in m['rows'][:2]]} for k,m in load(a.matches).items() if isinstance(m.get('rows'),list)},
