@@ -110,6 +110,7 @@ h3{font:600 13px var(--body);margin:0;color:var(--mut);text-transform:uppercase;
 .pr.val .nm::after{content:"VALUE";margin-left:8px;font:700 10px var(--body);letter-spacing:.06em;color:var(--acc)}
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surf2);color:var(--mut);letter-spacing:.03em;white-space:nowrap}
 .pill.g{background:var(--acc-soft);color:var(--acc)}.pill.r{background:var(--red-soft);color:var(--red)}.pill.a{background:var(--amber-soft);color:var(--amber)}
+.q180{margin-top:6px;border-radius:10px;padding:8px 10px 10px;background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--fg);width:100%}.q180 .h{display:flex;align-items:center;gap:8px;font:700 12px/1.3 var(--body);margin-bottom:6px}.q180 .h .pill{margin-left:auto}.q180 .c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.q180 .c>div{background:var(--surf2);border-radius:8px;padding:6px 4px;text-align:center;min-width:0}.q180 .c>div.top{background:var(--fg);color:var(--bg)}.q180 .c b{display:block;font:700 20px/1.15 var(--disp)}.q180 .c small{display:block;font:600 11px/1.25 var(--body);opacity:.8;overflow-wrap:anywhere}.q180 table{margin:10px 0 8px}.q180 th{position:static;cursor:default;white-space:normal;background:none}.q180 th,.q180 td{padding:7px 4px}.sheet .q180,#sres .q180{margin-top:0;padding:12px}.sheet .q180 .h,#sres .q180 .h{font-size:15px}.sheet .q180 .c b,#sres .q180 .c b{font-size:28px}
 .empty{text-align:center;padding:36px 16px;color:var(--mut)}
 .empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}
 /* tables */
@@ -318,6 +319,12 @@ html:has(.ov:not([hidden])){overflow:hidden}
         <p class="sub">Servono almeno 3 match per ogni giocatore, altrimenti compare “–”. Il periodo scelto qui sopra non la cambia: usa tutto lo storico.</p>
         <p class="sub">Prova sui 2.661 match da settembre a dicembre 2026, non usati per tarare il modello: quando la probabilità era circa il 65% il giocatore ha vinto il 66% delle volte, quando era circa il 74% ha vinto il 78%. Sui 1.798 che avevano anche le quote, la quota reale ha indicato il vincitore nel 67,5% dei casi e i book nel 67,9%. Puntare ogni volta che il book pagava più della quota reale non avrebbe dato un guadagno (ROI −0,8%, con un margine d'errore di ±6,9): una quota più alta di quella reale, da sola, non è un segnale di gioco. Per questo la regola value unisce le due informazioni.</p>
       </div>
+      <div class="card">
+        <h2>1X2 180 quote reali</h2>
+        <p class="sub">Dicono quale dei due giocatori farà più 180: 1 il primo, X lo stesso numero, 2 il secondo. Sono senza margine e non usano mai le quote dei book.</p>
+        <p class="sub">I 180 per leg pesano per metà gli ultimi 3 mesi e per metà l'anno solare. Fino al 30 giugno, al posto dell'anno solare contano gli ultimi 365 giorni. Si moltiplicano per i leg attesi dal formato del match, poi una distribuzione di Poisson dà le tre probabilità.</p>
+        <p class="sub">“Pochi dati” compare se uno dei due ha meno di 100 leg negli ultimi 3 mesi o meno di 150 nel periodo lungo. Le quote molto basse vanno prese con cautela: in prova i favoriti netti hanno vinto un po' meno del previsto. Non entrano nella regola value.</p>
+      </div>
       </section>
     <footer class="legal"><b>18+ · Solo a scopo informativo.</b> Non è un invito a scommettere. Le quote sono indicative e possono essere cambiate: le probabilità sono stime, non garanzie. Il gioco può causare dipendenza.</footer>
   </main>
@@ -376,7 +383,7 @@ function build(){
   for(const x of ROWS)x.o=byN.get(x.n%2===0?x.n+1:x.n-1)||null;
   BYK=new Map(ROWS.map(x=>[x.key,x]));
   MATCHES=ROWS.filter(x=>x.n%2===0&&x.o&&x.p&&x.o.p);
-  circuits();VB=null;stats();realOdds();computeUP();
+  circuits();VB=null;stats();realOdds();build180();computeUP();
   $('#dbinfo').textContent=`${MATCHES.length.toLocaleString('it-IT')} match · ${Object.keys(P).length.toLocaleString('it-IT')} giocatori`;
   render();
 }
@@ -469,6 +476,49 @@ function realOdds(){RT={};NL={};const L=MATCHES.filter(m=>m.E!=null&&m.o.E!=null
 const meglio=x=>x.qm!=null&&bookOk(x.bm)&&(x.q==null||x.qm>x.q)?x.qm:null;
 const qr=p=>p==null?'–':(1/p>=10?(1/p).toFixed(1):(1/p).toFixed(2));
 
+/* ---------- 1X2 180 quote reali: chi fa più 180, solo statistiche ----------
+   180/leg = metà ultimi 3 mesi, metà anno solare (ultimi 365 giorni se l'anno è iniziato da meno di 6 mesi).
+   Leg attesi dal formato del match, poi una Poisson per giocatore. Solo match dei giorni precedenti. */
+let L180={},T180={},C180=new Map();
+function build180(){L180={};T180={};C180=new Map();
+  for(const m of MATCHES){if(m.E==null||m.o.E==null||!m.dt)continue;const g=(m.G||0)+(m.o.G||0),e=m.E+m.o.E,l=Math.max(e,g);if(!l)continue;
+    for(const r of [m,m.o])if(r.J!=null)(L180[r.p]||(L180[r.p]=[])).push({t:+m.dt,j:r.J,l,g:g===l?(r.G||0):null});
+    const k=m.ev||m.c;if(k)(T180[k]||(T180[k]=[])).push({t:+m.dt,n:Math.max(m.E,m.o.E),s:g>1.3*e&&m.cc!=='MODUS'})}
+  for(const L of Object.values(T180))L.sort((a,b)=>a.t-b.t)}
+const base180=d=>d.getMonth()>=6?new Date(d.getFullYear(),0,1):new Date(d.getFullYear(),d.getMonth(),d.getDate()-365);
+function rate180(p,d){const c=+mesiFa(d,3),b=+base180(d),z={j3:0,l3:0,j:0,l:0,g:0,n:0};
+  for(const r of L180[p]||[]){if(r.t>=+d)continue;if(r.t>=c){z.j3+=r.j;z.l3+=r.l}if(r.t>=b){z.j+=r.j;z.l+=r.l;if(r.g!=null){z.g+=r.g;z.n+=r.l}}}
+  if(z.l<20)return null;z.a3=z.l3?z.j3/z.l3:null;z.a=z.j/z.l;z.r=Math.max(.01,z.l3>=20?(z.a3+z.a)/2:z.a);z.s=(z.g+20)/(z.n+40);return z}
+/* formato: {n: leg o set per vincere, s: a set} */
+function fmt180(m){const k=m.ev||m.c||'',d=m.dt;
+  if(/mondiale pdc/i.test(k)){const g=d.getDate();return{s:true,n:d.getMonth()===11?(g<27?3:4):g<=1?5:g===2?6:7}}
+  const L=(T180[k]||[]).filter(x=>x.t<+d).slice(-6);if(!L.length)return{s:false,n:/modus/i.test(k)?4:6};
+  const v=L.map(x=>x.n).sort((a,b)=>a-b);return{n:v[v.length>>1],s:L.filter(x=>x.s).length>L.length/2}}
+function race180(p,k,d2){const out=[];let cur=[1];
+  for(let t=0;cur.some(v=>v>0);t++){const nx=Array(t+2).fill(0);
+    cur.forEach((q,u)=>{if(q)for(const [a,w] of [[u+1,p],[u,1-p]]){const b=t+1-a,mx=Math.max(a,b);if(mx>=k&&(!d2||Math.abs(a-b)>=2||mx>=6))out.push([t+1,a>b,q*w]);else nx[a]+=q*w}});cur=nx}
+  return out}
+function legs180(p,f){const D=[];const add=(A,i,v)=>{A[i]=(A[i]||0)+v};
+  if(!f.s){for(const [l,,q] of race180(p,f.n))add(D,l,q);return D}
+  const n=f.n,R=race180(p,3),Z=race180(p,3,true),S=Array.from({length:n},()=>Array.from({length:n},()=>[]));S[0][0][0]=1;
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++)S[a][b].forEach((q,i)=>{for(const [l,w,r] of (a===n-1&&b===n-1?Z:R)){const A=a+(w?1:0),B=b+(w?0:1);add(A===n||B===n?D:S[A][B],i+l,q*r)}});
+  return D}
+function q180(p1,p2,d,f){const a=rate180(p1,d),b=rate180(p2,d);if(!a||!b)return null;
+  const u=a.s*(1-b.s),v=b.s*(1-a.s),D=legs180(u/(u+v),f),K=60,pr=[0,0,0];let avg=0;
+  const pois=m=>{const o=[Math.exp(-m)];for(let i=1;i<K;i++)o.push(o[i-1]*m/i);return o};
+  D.forEach((q,l)=>{avg+=q*l;const A=pois(a.r*l),B=pois(b.r*l);let ca=0,cb=0;
+    for(let i=0;i<K;i++){pr[0]+=q*A[i]*cb;pr[2]+=q*B[i]*ca;pr[1]+=q*A[i]*B[i];ca+=A[i];cb+=B[i]}});
+  return{a,b,avg,pr,f,few:Math.min(a.l3,b.l3)<100||Math.min(a.l,b.l)<150,yr:d.getMonth()>=6}}
+function m180(m){if(m.n%2)m=m.o;if(!C180.has(m.key))C180.set(m.key,m.dt?q180(m.p,m.o.p,m.dt,fmt180(m)):null);return C180.get(m.key)}
+const o180=p=>{const q=1/p;return !isFinite(q)||q>=1000?'>999':q>=100?q.toFixed(0):q>=10?q.toFixed(1):q.toFixed(2)};
+function html180(z,n1,n2,full){
+  if(!z)return full?'<div class="q180"><div class="h">1X2 180 quote reali</div><span class="sub">Non calcolabili: uno dei due ha meno di 20 leg con i 180 registrati.</span></div>':'';
+  const top=z.pr.indexOf(Math.max(...z.pr)),r3=v=>v==null?'–':v.toFixed(3);
+  return `<div class="q180"><div class="h">1X2 180 quote reali${z.few?'<span class="pill a">pochi dati</span>':''}</div><div class="c">${z.pr.map((p,i)=>`<div class="${i===top?'top':''}"><small>${full?esc(['1 · '+title(n1),'X · pari','2 · '+title(n2)][i]):['1','X','2'][i]}</small><b class="num">${o180(p)}</b>${full?`<small class="num">${pc(p)}</small>`:''}</div>`).join('')}</div>${full?`<table><thead><tr><th>180 / leg</th><th class="n">${esc(title(n1))}</th><th class="n">${esc(title(n2))}</th></tr></thead><tbody>
+    <tr><td>Ultimi 3 mesi</td><td class="n">${r3(z.a.a3)}<span class="evt">${z.a.l3} leg</span></td><td class="n">${r3(z.b.a3)}<span class="evt">${z.b.l3} leg</span></td></tr>
+    <tr><td>${z.yr?'Anno solare':'Ultimi 365 giorni'}</td><td class="n">${r3(z.a.a)}<span class="evt">${z.a.l} leg</span></td><td class="n">${r3(z.b.a)}<span class="evt">${z.b.l} leg</span></td></tr>
+    <tr><td>180 attesi</td><td class="n"><b>${(z.a.r*z.avg).toFixed(1)}</b></td><td class="n"><b>${(z.b.r*z.avg).toFixed(1)}</b></td></tr></tbody></table><span class="sub">Senza margine, solo statistiche. Match a ${z.f.n} ${z.f.s?'set':'leg'} vinti, circa ${z.avg.toFixed(0)} leg attesi.</span>`:''}</div>`}
+
 /* ---------- palinsesto ---------- */
 function render(){if(view==='pal')renderPal();if(view==='sim')renderSim();if(view==='gio')curPlayer?renderPlayer(curPlayer):renderPlayers();if(view==='sto')renderSto();if(view==='cls')renderCls();if(view==='pk')renderVB();if($('#ov').dataset.k&&!$('#sheet').contains(document.activeElement))openMatch($('#ov').dataset.k,true)}
 function computeUP(){const from=new Date(today());from.setDate(from.getDate()-1);
@@ -492,7 +542,7 @@ function renderPal(){
 function prow(x){const j=judge(x),a=j.a;
   return `<div class="pr${j.val?' val':''}"><span class="nm">${esc(title(x.p))}</span><span class="qr num" title="Quota reale: calcolata solo dalle statistiche">${qr(x.pr)}<small>reale</small></span><span class="q num"${x.q!=null?` data-q="${esc(x.key)}"`:''}>${x.q!=null?q3(x.q)+qArr(x):'–'}${x.q!=null?`<small class="${/^bet365$/i.test(bkL(x))?'':'alt'}">${esc(bkL(x))}</small>`:''}</span><span class="st num">${a?`media ${f2(a.avg)} · co ${pc(a.co)} · vinti ${pc(a.wr)} · ${a.m} m`:'nessun match nel periodo'}</span></div>`}
 function card(x){const v=judge(x).val||judge(x.o).val;const small=Math.min(P[x.p]?.m||0,P[x.o.p]?.m||0)<5;
-  return `<button class="match${v?' v':''}" data-k="${esc(x.key)}"><div class="mh"><span class="t num">${esc(x.t||'–')}</span><span class="cp">${esc(x.c||'')}</span>${v?'<span class="pill g">VALUE</span>':small?'<span class="pill a">pochi dati</span>':''}</div>${prow(x)}${prow(x.o)}</button>`}
+  return `<button class="match${v?' v':''}" data-k="${esc(x.key)}"><div class="mh"><span class="t num">${esc(x.t||'–')}</span><span class="cp">${esc(x.c||'')}</span>${v?'<span class="pill g">VALUE</span>':small?'<span class="pill a">pochi dati</span>':''}</div>${prow(x)}${prow(x.o)}${html180(m180(x),x.p,x.o.p)}</button>`}
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayF=b.dataset.d;renderPal()});
 $('#fcomp').addEventListener('change',renderPal);$('#fval').addEventListener('change',renderPal);
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openMatch(b.dataset.k)});
@@ -527,6 +577,7 @@ function openMatch(k,refresh){
   $('#sheet').innerHTML=`<div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><h3>${esc(x.c||'Match')} · ${x.dt?esc(DAYF.format(x.dt)):esc(x.ds)} · ${esc(x.t)}</h3><h2 style="font-size:24px;margin-top:4px">${esc(title(x.p))} – ${esc(title(o.p))}</h2></div><button class="x" id="sx" aria-label="Chiudi">×</button></div>
    ${x.E!=null&&o.E!=null?`<div class="card"><h3>Risultato</h3><div style="font:700 32px var(--disp)">${x.E} – ${o.E}</div><div class="sub">media ${f2(x.F)} – ${f2(o.F)} · checkout ${x.G??'–'}/${x.H??'–'} – ${o.G??'–'}/${o.H??'–'} · 180 ${x.J??'–'} – ${o.J??'–'}</div></div>`:''}
    <div class="vs">${box(x,ja,pa)}${box(o,jb,pa==null?null:1-pa)}</div>
+   ${html180(m180(x),x.p,o.p,true)}
    <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n">${esc(title(x.p))}</th><th class="n">${esc(title(o.p))}</th></tr></thead><tbody>${cmp}</tbody></table></div>
    <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA}`:'nessuno'}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. La quota reale usa solo le statistiche dei match giocati prima di questa data (media, forma, leg vinti e forza degli avversari), mai le quote dei book${x.pr==null?`: qui manca perché uno dei due ha meno di ${QR.min} match`:''}. La probabilità combinata unisce la quota reale alle due quote del book senza margine${pa==null?': qui manca una quota o la quota reale, quindi non si può calcolare':''}. Guadagno atteso = probabilità combinata × quota − 1. Value = quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%. È un'indicazione in prova, non una garanzia.</div>
    <div class="row"><button class="btn ghost" data-pl="${esc(x.p)}">Scheda ${esc(title(x.p))}</button><button class="btn ghost" data-pl="${esc(o.p)}">Scheda ${esc(title(o.p))}</button></div>`;
@@ -760,6 +811,7 @@ function renderSim(){
     :`<div class="card"><h3>Nessuna value bet</h3><div class="sub" style="margin-top:4px">${x.q==null||o.q==null?'Inserisci entrambe le quote per il verdetto completo.':pa==null?`Uno dei due ha meno di ${QR.min} match: senza quota reale il verdetto non si può calcolare.`:Math.min(a?.m||0,b?.m||0)<S.minM?`Ci sono meno di ${S.minM} match per uno dei due.`:`Nessuna delle due quote paga almeno il 2% in più del dovuto${Math.max(pa*x.q,(1-pa)*o.q)>EVM?`, oppure la quota è sotto ${S.minQ.toFixed(2)}`:''}.`}</div></div>`;
   el.innerHTML=`${head}
    <div class="vs">${box(x,ja,pa)}${box(o,jb,pa==null?null:1-pa)}</div>
+   ${html180(q180(x.p,o.p,today(),{n:6,s:false}),x.p,o.p,true)}
    <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n">${esc(title(x.p))}</th><th class="n">${esc(title(o.p))}</th></tr></thead><tbody>${cmp}</tbody></table></div>
    <div class="sub">Precedenti diretti: ${h2h.length?`${wA} – ${h2h.length-wA} (ultimo: ${h2h[0].dt?esc(SHORTF.format(h2h[0].dt)):esc(h2h[0].ds)}, ${h2h[0].p===x.p?h2h[0].E+' – '+h2h[0].o.E:h2h[0].o.E+' – '+h2h[0].E})`:'nessuno'}${marg!=null?` · margine bookmaker ${(marg*100).toFixed(1)}%`:''}${Math.min(a?.m||0,b?.m||0)<5?' · <span class="pill a">campione piccolo</span>':''}. Stesse regole del palinsesto: value = quota ≥ ${S.minQ.toFixed(2)} e guadagno atteso oltre il 2%. La quota reale usa solo le statistiche, mai le quote, ed è calcolata per un match a 6 leg${x.pr==null?` (qui manca perché uno dei due ha meno di ${QR.min} match)`:''}. La probabilità combinata la unisce alle due quote del book senza margine.</div>
    <div class="row"><button class="btn ghost" data-pl="${esc(x.p)}">Scheda ${esc(title(x.p))}</button><button class="btn ghost" data-pl="${esc(o.p)}">Scheda ${esc(title(o.p))}</button></div>`;
